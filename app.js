@@ -539,7 +539,7 @@
     const delBtn = h('button', { class: 'recx', text: '🗑', title: 'إلغاء', on: { click: e => { e.stopPropagation(); ctl.cancel(); } } });
     const sndBtn = h('button', { class: 'recsend', text: '➤', title: 'إرسال', on: { click: e => { e.stopPropagation(); ctl.send(); } } });
     const bar = h('div', { class: 'recbar' }, delBtn, dot, lab, hint, lockBtn, sndBtn);
-    box.hidden = true; (btn.parentNode || comp).insertBefore(bar, btn); btn.textContent = '➤'; btn.classList.add('rec');
+    box.hidden = true; (btn.parentNode || comp).insertBefore(bar, btn); btn.textContent = '➤'; btn.classList.add('rec'); btn.style.display = 'none';
     const tick = setInterval(() => {
       const sec = Math.floor((Date.now() - t0) / 1000);
       lab.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
@@ -549,7 +549,7 @@
   }
   function cleanupRec() {
     if (!recState) return; const s = recState; recState = null; clearInterval(s.tick);
-    s.stream.getTracks().forEach(t => t.stop()); s.bar.remove(); s.box.hidden = false; s.btn.classList.remove('rec'); s.btn.textContent = '🎤';
+    s.stream.getTracks().forEach(t => t.stop()); s.bar.remove(); s.box.hidden = false; s.btn.classList.remove('rec'); s.btn.textContent = '🎤'; s.btn.style.display = '';
   }
   function cancelRec() { if (!recState) return; try { recState.mr.stop(); } catch (e) { } cleanupRec(); }
   function stopRec() {

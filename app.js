@@ -7,6 +7,10 @@
   let S = null, ME = null, tab = 'chats', timer = null, cur = null, recState = null;
   const blobCache = new Map();
   const view = $('view');
+  const THEME_KEY = 'midochat_theme';
+  const getTheme = () => { try { return localStorage.getItem(THEME_KEY) || 'dark'; } catch (e) { return 'dark'; } };
+  const applyTheme = t => { document.documentElement.setAttribute('data-theme', t); const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t === 'light' ? '#ffffff' : '#000000'); };
+  const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   function h(tag, props, ...kids) {
     const e = document.createElement(tag);
@@ -421,7 +425,8 @@
         h('button', { class: 'btn', text: 'حفظ', on: { click: async () => { const r = await api('/rest/v1/chat_profiles?id=eq.' + ME.id, { method: 'PATCH', body: JSON.stringify({ name: nm.value.trim() || ME.name, about: ab.value.trim() || ME.about }) }); if (r.ok) { ME.name = nm.value.trim() || ME.name; ME.about = ab.value.trim() || ME.about; } toast(r.ok ? 'اتحفظ' : 'حصلت مشكلة'); } } }),
         ME.phone ? h('p', { class: 'hint small', text: 'رقم قديم محفوظ من نسخة قديمة: ' + pretty(ME.phone) }): null,
         h('p', { class: 'hint small', text: 'اسم المستخدم: ' + (ME.username || '—') + ' · رقم الدعوة: ' + ME.code }),
-        h('button', { class: 'btn sec', text: 'رابط الدعوة وإضافة صديق', on: { click: () => show('add') } }),
+        h('button', { class: 'btn sec', text: 'المظهر: ' + (getTheme() === 'light' ? 'فاتح ☀️' : 'غامق 🌙') + ' (اضغط للتغيير)', on: { click: function () { setTheme(getTheme() === 'light' ? 'dark' : 'light'); show('settings'); } } }),
+      h('button', { class: 'btn sec', text: 'رابط الدعوة وإضافة صديق', on: { click: () => show('add') } }),
         h('h4', { text: 'المحظورين' }), bl,
         h('button', { class: 'btn sec', text: 'الخصوصية والقواعد', on: { click: () => window.open('privacy.html', '_blank') } }),
         h('button', { class: 'btn sec', text: 'تسجيل خروج', on: { click: async () => { save(null); ME = null; location.hash = ''; location.reload(); } } }),
@@ -450,6 +455,7 @@
 
   // ---------- start ----------
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
+  applyTheme(getTheme());
   pickSession();
   const hm0 = (location.hash || '').match(/add=([a-z0-9]+)/i);
   if (hm0) sessionStorage.setItem('mc_add', hm0[1]);

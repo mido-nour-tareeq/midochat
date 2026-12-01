@@ -164,6 +164,7 @@
     if (t === 'settings') return settingsView();
     if (t === 'faith') return faithView();
     if (t === 'news') return newsView();
+    if (t === 'videos') return videosView();
     if (t === 'interests') return interestsView(!!arg);
     if (t === 'chat') return chatView(arg);
     if (t === 'ai') return aiView();
@@ -180,11 +181,12 @@
     const ICON = {
       chats: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.6-.7L3 21l1.9-5a8.2 8.2 0 0 1-.9-3.7 8.4 8.4 0 0 1 8.4-8.3A8.4 8.4 0 0 1 21 11.5z"/></svg>',
       req: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 8.5a3 3 0 0 1 0 6"/><path d="M18.5 20a5.5 5.5 0 0 0-3-4.9"/></svg>',
+      videos: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg>',
       news: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v9a2 2 0 0 1-2 2h-1"/><path d="M7 8h7M7 12h7M7 16h4"/></svg>',
       settings: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.5-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.5l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>'
     };
     const btn = (id, label, extra) => { const b = h('button', { class: tab === id ? 'on' : '', on: { click: () => show(id) } }, label, extra || null); const i = h('span', { class: 'i' }); i.innerHTML = ICON[id]; b.prepend(i); return b; };
-    return h('div', { class: 'bnav' }, btn('chats', 'الدردشات'), btn('news', 'أخبار'), btn('req', 'الطلبات', h('span', { class: 'b', id: 'rb', hidden: true })), btn('settings', 'الإعدادات'));
+    return h('div', { class: 'bnav' }, btn('chats', 'الدردشات'), btn('news', 'أخبار'), btn('videos', 'فيديوهات'), btn('req', 'الطلبات', h('span', { class: 'b', id: 'rb', hidden: true })), btn('settings', 'الإعدادات'));
   }
   function mainView() {
     const body = h('div', { class: 'body' });
@@ -1385,6 +1387,60 @@
       list.append(card);
     });
     list.append(h('p', { class: 'hint small center', style: 'padding:16px 12px 90px', text: 'العناوين من مصادرها، والضغط بيفتح الخبر على موقع المصدر.' }));
+  }
+
+
+  // ---------- videos (official YouTube embeds) ----------
+  const VFEEDS = [
+    { id: 'ahly', name: 'النادي الأهلي', ch: 'UCA86pBGxVPZGrTeTecOtjew', tags: ['football'] },
+    { id: 'zamalek', name: 'الزمالك', ch: 'UC0zCM7UBPakpaVVnZVCntrQ', tags: ['football'] },
+    { id: 'zamalektv', name: 'قناة الزمالك', ch: 'UCeFU0ebL1MK2KlBFniRs6Iw', tags: ['football'] },
+    { id: 'gdev', name: 'Google Developers', ch: 'UC_x5XG1OV2P6uZZ5FSM9Ttw', tags: ['tech'] }
+  ];
+  const ytId = l => { const m = String(l || '').match(/[?&]v=([A-Za-z0-9_-]{6,})/); return m ? m[1] : ''; };
+
+  async function videoItems(f) {
+    const key = 'mc_vid_' + f.id;
+    try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < 900000) return c.items; } catch (e) { }
+    try {
+      const feed = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + f.ch;
+      const r = await fetch('https://api.rss2json.com/v1/api.json?count=8&rss_url=' + encodeURIComponent(feed));
+      const j = await r.json();
+      const items = (j.items || []).map(x => ({ t: x.title, l: x.link, d: x.pubDate, img: x.thumbnail || '', v: ytId(x.link) })).filter(x => x.v);
+      try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items: items })); } catch (e) { }
+      return items;
+    } catch (e) { return []; }
+  }
+
+  function playVideo(v) {
+    const fr = h('iframe', { class: 'vframe', src: 'https://www.youtube.com/embed/' + v.v + '?autoplay=1&rel=0', allow: 'accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: 'true' });
+    const s = modal([fr, h('div', { class: 'vt', text: v.t }),
+      h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: v.l, target: '_blank', rel: 'noopener', text: 'افتح على يوتيوب' }),
+      h('button', { class: 'btn', text: 'إغلاق', on: { click: () => s.remove() } })], true);
+  }
+
+  async function videosView() {
+    const body = h('div', { class: 'body' });
+    view.append(h('div', { class: 'top' }, h('h1', { text: 'فيديوهات' })), body, bottomNav());
+    const sel = myInterests();
+    const feeds = sel.length ? VFEEDS.filter(f => f.tags.some(t => sel.includes(t))) : VFEEDS;
+    const list = feeds.length ? feeds : VFEEDS;
+    const grid = h('div', { class: 'vgrid' });
+    body.append(grid);
+    grid.append(h('div', { class: 'hint small center', style: 'padding:20px', text: 'بنجيب الفيديوهات...' }));
+    const all = [];
+    await Promise.all(list.map(async f => { (await videoItems(f)).forEach(v => all.push(Object.assign({ src: f.name }, v))); }));
+    all.sort((a, b) => new Date(b.d || 0) - new Date(a.d || 0));
+    grid.textContent = '';
+    if (!all.length) { grid.append(h('div', { class: 'empty' }, h('div', { text: '🎬', style: 'font-size:2.6rem' }), h('p', { text: 'مفيش فيديوهات دلوقتي. جرّب تاني بعد شوية.' }))); return; }
+    all.forEach(v => {
+      const card = h('div', { class: 'vcard' },
+        h('div', { class: 'vthumb' }, v.img ? h('img', { src: v.img, alt: '', loading: 'lazy' }) : null, h('span', { class: 'vplay', text: '▶' })),
+        h('div', { class: 'vt2', text: v.t }), h('div', { class: 'vs', text: v.src }));
+      card.onclick = () => playVideo(v);
+      grid.append(card);
+    });
+    body.append(h('p', { class: 'hint small center', style: 'padding:14px 12px 90px', text: 'الفيديوهات بتتفرج من مشغل يوتيوب الرسمي، ومفيش تحميل أو إعادة نشر.' }));
   }
 
   // ---------- start ----------

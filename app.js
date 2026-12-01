@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 58;
+  const APP_V = 59;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1750,8 +1750,8 @@
   }
   // ---------- live tv ----------
   const LIVE_NOW = [
-    { name: 'قناة الحياة', ch: 'UCWuj6cpZL_T1U508Y082u3g' },
-    { name: 'MBC مصر', ch: 'UCnFKsbAof9fRv614I4wJX_w' }
+    { name: 'قناة الحياة', ch: 'UCWuj6cpZL_T1U508Y082u3g', vid: 'PdLn1T94Rvk', emb: true },
+    { name: 'MBC مصر', ch: 'UCnFKsbAof9fRv614I4wJX_w', vid: 'UCDYNtFP6h8', emb: false }
   ];
   const LIVE_OFF = [
     { name: 'ON Live', ch: 'UCZghOmDezc6OCMzdPaL-j2Q' },
@@ -1769,11 +1769,20 @@
     body.append(h('p', { class: 'hint small center', style: 'padding:10px 16px 2px;line-height:1.7', text: 'البث جاي من يوتيوب الرسمي للقنوات. لو القناة وقفت بث، المشغل نفسه هيقول إنها مش شغالة.' }));
     LIVE_NOW.forEach(c => {
       const ph = h('div', { class: 'lvph' });
+      const yt = 'https://www.youtube.com/watch?v=' + c.vid;
       const head = () => h('div', { class: 'lvname' }, h('b', { text: c.name }), h('span', { class: 'wpill watching', text: 'مباشر' }));
-      ph.append(head(), h('button', { class: 'btn', text: 'شغّل البث', on: { click: () => {
-        ph.textContent = '';
-        ph.append(h('div', { class: 'lvframe' }, h('iframe', { src: 'https://www.youtube.com/embed/live_stream?channel=' + c.ch + '&autoplay=1', allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, frameborder: '0' })), head());
-      } } }));
+      const openYt = () => h('div', { class: 'row lvopen', on: { click: () => window.open(yt, '_blank') } },
+        h('div', { class: 'sp' }, h('b', { text: 'افتح البث على يوتيوب' }), h('div', { class: 'sub', text: 'لو المشغل وقف أو مفتحش' })),
+        h('span', { text: '‹' }));
+      if (!c.emb) {
+        ph.append(head(), h('button', { class: 'btn', text: 'شغّل البث', on: { click: () => window.open(yt, '_blank') } }),
+          h('p', { class: 'hint small center', style: 'padding:2px 12px 8px;line-height:1.6', text: 'القناة دي مش بتسمح بالتشغيل جوه تطبيقات تانية، فهيفتح على يوتيوب الرسمي.' }));
+      } else {
+        ph.append(head(), h('button', { class: 'btn', text: 'شغّل البث', on: { click: () => {
+          ph.textContent = '';
+          ph.append(head(), h('div', { class: 'lvframe' }, h('iframe', { src: 'https://www.youtube.com/embed/' + c.vid + '?autoplay=1&playsinline=1', allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, frameborder: '0' })), openYt());
+        } } }));
+      }
       body.append(ph);
     });
     body.append(h('div', { class: 'set-head', text: 'قنوات رسمية، بس مش بتبث دلوقتي' }));

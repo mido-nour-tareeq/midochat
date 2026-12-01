@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 51;
+  const APP_V = 52;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -245,6 +245,8 @@
     }, 4000);
   }
   function setBadge() { const b = $('rb'); if (b) { b.hidden = !reqCount; b.textContent = reqCount; } }
+  const getPins = () => { try { return JSON.parse(localStorage.getItem('mc_pins') || '[]'); } catch (e) { return []; } };
+  const togglePin = k => { const a = getPins(); const i = a.indexOf(k); if (i >= 0) a.splice(i, 1); else a.push(k); localStorage.setItem('mc_pins', JSON.stringify(a)); toast(i >= 0 ? 'اتشالت من المثبتة' : 'اتثبتت فوق'); };
   async function loadChats(holder) {
     const r = await rpc('chat_overview'); if (!r.ok) return;
     const list = await r.json();
@@ -255,18 +257,20 @@
     if (!list.length && !glist.length) box.append(h('div', { class: 'empty' }, h('div', { text: '💬', style: 'font-size:3rem' }), h('p', { text: 'لسه معندكش أصحاب. دوس ＋ وابعت طلب صداقة لأي حد من قائمة الناس.' })));
     box.append(h('div', { class: 'row', on: { click: () => show('ai') } }, h('div', { class: 'av aiav', text: '🤖' }),
       h('div', { class: 'sp' }, h('b', { text: 'AI Mido' }), h('div', { class: 'sub', text: 'مساعدك الذكي. اسأله في أي حاجة' }))));
-    const all = list.map(c => ({ c, t: c.last_at || '' })).concat(glist.map(g => ({ g, t: g.last_at || '' }))).sort((x, y) => (y.t > x.t ? 1 : -1));
+    const pins = getPins();
+    const all = list.map(c => ({ c, t: c.last_at || '' })).concat(glist.map(g => ({ g, t: g.last_at || '' })))
+      .sort((x, y) => { const px = pins.indexOf(x.g ? x.g.id : (x.c.friend_id || x.c.id)) >= 0 ? 1 : 0, py = pins.indexOf(y.g ? y.g.id : (y.c.friend_id || y.c.id)) >= 0 ? 1 : 0; if (px !== py) return py - px; return (y.t > x.t ? 1 : -1); });
     all.forEach(({ c, g }) => {
       if (g) {
         const gs = g.last_at && g.last_body !== null && g.last_kind ? ((g.last_sender ? g.last_sender + ': ' : '') + (g.last_kind === 'image' ? '📷 صورة' : g.last_kind === 'voice' ? '🎤 رسالة صوتية' : g.last_kind === 'sticker' ? '😊 ملصق' : g.last_body)) : 'مجموعة جديدة';
-        box.append(h('div', { class: 'row', on: { click: () => show('group', g) } }, h('div', { class: 'av aiav', text: '👥' }), h('div', { class: 'sp' }, h('b', { text: g.name }), h('div', { class: 'sub', text: gs })),
+        box.append(h('div', { class: 'row', on: { click: () => show('group', g) } }, h('div', { class: 'av aiav', text: '👥' }), h('div', { class: 'sp' }, h('b', { text: (pins.indexOf(g.id) >= 0 ? '📌 ' : '') + g.name }), h('div', { class: 'sub', text: gs })),
           h('div', { class: 'meta' }, h('div', { text: g.last_kind ? listTime(g.last_at) : '' }), g.unread ? h('span', { class: 'u', text: g.unread }) : null)));
         return;
       }
       let sub = c.last_at ? (c.last_kind === 'image' ? '📷 صورة' : c.last_kind === 'voice' ? '🎤 رسالة صوتية' : c.last_kind === 'sticker' ? '😊 ملصق' : c.last_body) : 'ابدأ المحادثة';
       const tick = c.last_at && c.last_mine ? h('span', { class: 'k', style: 'color:' + (c.last_read ? '#53bdeb' : '#8696a0'), text: c.last_read ? '✓✓ ' : '✓ ' }) : null;
       box.append(h('div', { class: 'row', on: { click: () => show('chat', c) } }, avatar(c.avatar_path),
-        h('div', { class: 'sp' }, h('b', { text: c.name }), h('div', { class: 'sub' }, tick, sub)),
+        h('div', { class: 'sp' }, h('b', { text: (pins.indexOf(c.friend_id || c.id) >= 0 ? '📌 ' : '') + c.name }), h('div', { class: 'sub' }, tick, sub)),
         h('div', { class: 'meta' }, h('div', { text: c.last_at ? listTime(c.last_at) : '' }), c.unread ? h('span', { class: 'u', text: c.unread }) : null)));
     });
     if (box.innerHTML !== holder._sig) { holder._sig = box.innerHTML; holder.replaceChildren(...box.childNodes); }
@@ -352,7 +356,15 @@
     const box = h('div', { class: 'box' }, ta, stkBtn, h('button', { class: 'ic', text: '📎', on: { click: () => fileIn.click() } }));
     const comp = h('div', { class: 'comp wa-comp', style: 'flex-direction:column;align-items:stretch' }, stkPanel, h('div', { style: 'display:flex;align-items:flex-end;gap:6px' }, box, sendBtn), fileIn);
     const tsub = h('div', { class: 'hint small', style: 'height:1em;font-size:.75rem' });
-    const menuBtn = h('button', { text: '⋮', on: { click: () => G ? menu([['أعضاء المجموعة', showMembers], ['إضافة أعضاء', addMembers], ['تغيير الخلفية', () => wallPicker()], ['مغادرة المجموعة', () => menu2('تغادر المجموعة؟', 'مش هتقدر تشوف رسايلها تاني.', 'مغادرة', async () => { await rpc('chat_group_leave', { gid }); show('chats'); }), true]]) : menu([['تغيير الخلفية', () => wallPicker()], ['حظر ' + fname, () => blockUser(cur, fname), true], ['إبلاغ عن ' + fname, () => reportUser(cur, fname), true], ['حذف الصداقة', () => unfriend(cur), true]]) } });
+    const menuBtn = h('button', { text: '⋮', on: { click: () => {
+      const pk = G ? gid : cur, pinned = getPins().indexOf(pk) >= 0, items = [];
+      if (G) { items.push(['أعضاء المجموعة', showMembers]); items.push(['إضافة أعضاء', addMembers]); if (myAdmin || admNow()) items.push(['اسم المجموعة', renameGroup]); }
+      items.push([pinned ? 'إلغاء التثبيت' : 'تثبيت المحادثة', () => { togglePin(pk); show('chats'); }]);
+      items.push(['تغيير الخلفية', () => wallPicker()]);
+      if (G) items.push(['مغادرة المجموعة', () => menu2('تغادر المجموعة؟', 'مش هتقدر تشوف رسايلها تاني.', 'مغادرة', async () => { await rpc('chat_group_leave', { gid }); show('chats'); }), true]);
+      else items.push(['حظر ' + fname, () => blockUser(cur, fname), true], ['إبلاغ عن ' + fname, () => reportUser(cur, fname), true], ['حذف الصداقة', () => unfriend(cur), true]);
+      menu(items);
+    } } });
     const callBtns = G ? null : h('div', { style: 'display:flex;gap:0' },
       h('button', { text: '📞', title: 'مكالمة صوتية', on: { click: () => startCall(cur, 'voice', fname, fav) } }),
       h('button', { text: '🎥', title: 'مكالمة فيديو', on: { click: () => startCall(cur, 'video', fname, fav) } }));
@@ -372,9 +384,39 @@
     }
     async function loadMembers() {
       const r = await rpc('chat_group_members_list', { gid }); if (!r.ok) return; const l = await r.json();
-      l.forEach(p => { members[p.id] = p; }); myAdmin = !!(members[uid()] && members[uid()].role === 'admin'); tsub.textContent = l.length + ' عضو';
+      l.forEach(p => { members[p.id] = p; }); myAdmin = !!(members[uid()] && members[uid()].role === 'admin'); isAdmin(); tsub.textContent = l.length + ' عضو';
     }
-    function showMembers() { const s = modal([h('h3', { text: 'أعضاء المجموعة' }), Object.values(members).map(p => h('div', { class: 'row', style: 'cursor:default' }, avatar(p.avatar_path), h('div', { class: 'sp' }, h('b', { text: p.name })), p.role === 'admin' ? h('small', { class: 'hint', text: 'مشرف' }) : null)), h('button', { class: 'btn sec', text: 'إغلاق', on: { click: () => s.remove() } })]); }
+    function showMembers() {
+      const adm = myAdmin || admNow(), me = uid();
+      const s = modal([h('h3', { text: 'أعضاء المجموعة' }),
+        Object.values(members).map(p => h('div', { class: 'row', style: 'cursor:default' }, avatar(p.avatar_path),
+          h('div', { class: 'sp' }, h('b', { text: p.name }), p.role === 'admin' ? h('div', { class: 'sub', text: 'مشرف' }) : null),
+          adm && p.id !== me ? h('button', { class: 'mini sec', text: p.role === 'admin' ? 'شيل الإشراف' : 'خليه مشرف', on: { click: async () => {
+            const r = await rpc('chat_group_set_role', { p_gid: gid, p_target: p.id, p_role: p.role === 'admin' ? 'member' : 'admin' });
+            const ok = r.ok && (await r.json()) === true;
+            toast(ok ? 'اتغير' : 'مقدرناش'); if (ok) { p.role = p.role === 'admin' ? 'member' : 'admin'; s.remove(); showMembers(); }
+          } } }) : null,
+          adm && p.id !== me ? h('button', { class: 'mini sec', text: 'شيل', on: { click: () => menu2('تشيل ' + p.name + '؟', 'هيخرج من المجموعة ومش هيشوف رسايلها.', 'شيله', async () => {
+            const r = await rpc('chat_group_remove', { p_gid: gid, p_target: p.id });
+            const ok = r.ok && (await r.json()) === true;
+            toast(ok ? 'اتشال' : 'مقدرناش'); if (ok) { delete members[p.id]; s.remove(); showMembers(); }
+          }) } }) : null)),
+        adm ? h('p', { class: 'hint small', style: 'padding:12px;text-align:center', text: 'إنت مشرف المجموعة: تقدر تشيل أعضاء وتدي إشراف.' }) : null,
+        h('button', { class: 'btn sec', text: 'إغلاق', on: { click: () => s.remove() } })]);
+    }
+    function renameGroup() {
+      const inp = h('input', { class: 'fld', value: fname, maxlength: 50 });
+      const go = h('button', { class: 'btn', text: 'حفظ الاسم' });
+      const s = modal([h('h3', { text: 'اسم المجموعة' }), inp, go, h('button', { class: 'btn sec', text: 'إلغاء', on: { click: () => s.remove() } })], true);
+      go.onclick = async () => {
+        const n = inp.value.trim(); if (!n) return toast('اكتب اسم');
+        go.disabled = true;
+        const r = await rpc('chat_group_rename', { p_gid: gid, p_name: n });
+        const ok = r.ok && (await r.json()) === true;
+        s.remove(); toast(ok ? 'الاسم اتغير' : 'مقدرناش نغير الاسم');
+        if (ok) show('chats');
+      };
+    }
     async function addMembers() {
       const fr = await (await rpc('chat_overview')).json(); const cand = fr.filter(x => !members[x.friend_id]); const pick = new Set();
       if (!cand.length) return toast('كل أصحابك موجودين في المجموعة');
@@ -464,7 +506,7 @@
     }
     function delMsg(m) {
       const items = [['حذف عندي بس', async () => { if (G) { hid.add(m.id); try { localStorage.setItem(ghKey, JSON.stringify([...hid])); } catch (e) { } } else await api('/rest/v1/chat_hidden', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ msg_id: m.id }) }); hid.add(m.id); lastKey = ''; load(); }, true]];
-      if (m.sender === uid() || (G && myAdmin)) items.unshift(['حذف للجميع', async () => { if (m.path && m.sender === uid()) await delObj(m.path); await api('/rest/v1/' + (G ? 'chat_group_messages' : 'chat_messages') + '?id=eq.' + m.id, { method: 'DELETE' }); lastKey = ''; load(); }, true]);
+      if (m.sender === uid() || (G && (myAdmin || admNow()))) items.unshift(['حذف للجميع', async () => { if (m.path && m.sender === uid()) await delObj(m.path); await api('/rest/v1/' + (G ? 'chat_group_messages' : 'chat_messages') + '?id=eq.' + m.id, { method: 'DELETE' }); lastKey = ''; load(); }, true]);
       const myR = (rx[m.id] || []).find(x => x.user_id === uid());
       if (myR) items.unshift(['إزالة تفاعلي ' + myR.emoji, () => react(m, myR.emoji, true)]);
       const row = h('div', { class: 'reacts' }, ['👍', '❤️', '😂', '😮', '😢', '🙏'].map(em => h('button', { text: em, on: { click: () => { s.remove(); react(m, em); } } })));
@@ -1695,8 +1737,12 @@
   }
 
   // ---------- admin ----------
+  let _adm = null;
+  const admNow = () => _adm === true;
   async function isAdmin() {
-    try { const r = await rpc('chat_is_admin'); if (!r.ok) return false; return (await r.json()) === true; } catch (e) { return false; }
+    if (_adm !== null) return _adm;
+    try { const r = await rpc('chat_is_admin'); _adm = r.ok && (await r.json()) === true; } catch (e) { _adm = false; }
+    return _adm;
   }
   async function adminView() {
     const body = h('div', { class: 'body' });

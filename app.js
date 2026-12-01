@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 56;
+  const APP_V = 57;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -214,6 +214,7 @@
     if (t === 'quran') return quranView();
     if (t === 'admin') return adminView();
     if (t === 'watch') return watchView();
+    if (t === 'live') return liveView();
   }
   let reqCount = 0;
   function topBar() {
@@ -1002,7 +1003,8 @@
       ),
       head('الترفيه'),
       card(
-        row('متابعة', 'قايمة الأفلام والمسلسلات اللي بتتابعها', h('span', { text: '‹' }), () => show('watch'))
+        row('متابعة', 'قايمة المسلسلات المصرية اللي بتتابعها', h('span', { text: '‹' }), () => show('watch')),
+        row('بث مباشر', 'قنوات مصرية بتبث رسمي على يوتيوب', h('span', { text: '‹' }), () => show('live'))
       ),
       head('الإشعارات'),
       card(pushSw
@@ -1745,6 +1747,42 @@
     try { const r = await rpc('chat_is_admin'); _adm = r.ok && (await r.json()) === true; } catch (e) { _adm = false; }
     return _adm;
   }
+  // ---------- live tv ----------
+  const LIVE_NOW = [
+    { name: 'قناة الحياة', ch: 'UCWuj6cpZL_T1U508Y082u3g' },
+    { name: 'MBC مصر', ch: 'UCnFKsbAof9fRv614I4wJX_w' }
+  ];
+  const LIVE_OFF = [
+    { name: 'ON Live', ch: 'UCZghOmDezc6OCMzdPaL-j2Q' },
+    { name: 'النهار — Al Nahar Live', ch: 'UCzKamNFKCvzLOrqfBUAsD6Q' },
+    { name: 'DMC', ch: 'UCEeFa7t5I0fqpcLGF-36TEw' },
+    { name: 'CBC', ch: 'UCB6sc84dcg6VQGB_d89sx2g' },
+    { name: 'روتانا سينما', ch: 'UC39t9YJ_RzgKmmAkq19lhYw' },
+    { name: 'روتانا كلاسيك', ch: 'UCJY3eGNWSFRi5YnQiUyIgRA' },
+    { name: 'روتانا كوميدي', ch: 'UCT1OoLRBIy89y2ncU_hbPbw' }
+  ];
+  function liveView() {
+    view.replaceChildren();
+    const body = h('div', { class: 'body' });
+    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('settings') } }), h('h1', { text: 'بث مباشر' })), body, bottomNav());
+    body.append(h('p', { class: 'hint small center', style: 'padding:10px 16px 2px;line-height:1.7', text: 'البث جاي من يوتيوب الرسمي للقنوات. لو القناة وقفت بث، المشغل نفسه هيقول إنها مش شغالة.' }));
+    LIVE_NOW.forEach(c => {
+      const ph = h('div', { class: 'lvph' });
+      const head = () => h('div', { class: 'lvname' }, h('b', { text: c.name }), h('span', { class: 'wpill watching', text: 'مباشر' }));
+      ph.append(head(), h('button', { class: 'btn', text: 'شغّل البث', on: { click: () => {
+        ph.textContent = '';
+        ph.append(h('div', { class: 'lvframe' }, h('iframe', { src: 'https://www.youtube.com/embed/live_stream?channel=' + c.ch + '&autoplay=1', allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, frameborder: '0' })), head());
+      } } }));
+      body.append(ph);
+    });
+    body.append(h('div', { class: 'set-head', text: 'قنوات رسمية، بس مش بتبث دلوقتي' }));
+    LIVE_OFF.forEach(c => body.append(h('div', { class: 'row', on: { click: () => window.open('https://www.youtube.com/channel/' + c.ch, '_blank') } },
+      h('div', { class: 'av aiav', text: '📺' }),
+      h('div', { class: 'sp' }, h('b', { text: c.name }), h('div', { class: 'sub', text: 'افتح قناتهم الرسمية على يوتيوب' })),
+      h('span', { text: '‹' }))));
+    body.append(h('p', { class: 'hint small center', style: 'padding:14px 18px 26px;line-height:1.7', text: 'مفيش بث من أي مصدر غير رسمي، ومفيش روابط مسروقة.' }));
+  }
+
   // ---------- watchlist ----------
   const WSTAT = { want: 'عايز أشوفه', watching: 'بشوفه', done: 'خلصته' };
   const wlink = u => { const t = String(u || '').trim(); return /^https?:\/\//i.test(t) ? t : ''; };

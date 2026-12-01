@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mido Chat Ali — تطبيق الدردشة</title>
+<meta name="description" content="Mido Chat Ali: دردشة ومكالمات وأخبار وفيديوهات وقرآن في تطبيق واحد.">
+<meta property="og:title" content="Mido Chat Ali">
+<meta property="og:description" content="دردشة ومكالمات وأخبار وفيديوهات وقرآن في تطبيق واحد.">
+<meta property="og:image" content="icon-512.png">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#0b0b0b;--card:#151515;--line:#262626;--ink:#f4f4f4;--mut:#9b9b9b;--green:#00a884}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;line-height:1.7}
+a{color:inherit}
+.wrap{max-width:960px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;gap:12px;padding:18px 0}
+header img{width:44px;height:44px;border-radius:12px}
+header b{font-size:1.05rem}
+.hero{display:grid;grid-template-columns:1.1fr .9fr;gap:36px;align-items:center;padding:26px 0 40px}
+@media(max-width:760px){.hero{grid-template-columns:1fr;gap:22px;text-align:center}}
+.hero h1{font-size:2.2rem;margin:0 0 12px;line-height:1.25}
+.hero p{color:var(--mut);margin:0 0 22px;font-size:1.02rem}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:760px){.cta{justify-content:center}}
+.btn{display:inline-block;padding:13px 22px;border-radius:26px;text-decoration:none;font-weight:700;font-size:.98rem}
+.btn.p{background:#f4f4f4;color:#0b0b0b}
+.btn.g{background:var(--green);color:#fff}
+.btn.s{background:#1c1c1c;color:#f4f4f4;border:1px solid var(--line)}
+.phone{width:260px;margin:0 auto;aspect-ratio:9/19;border-radius:34px;border:8px solid #232323;background:#0f0f0f;box-shadow:0 20px 60px rgba(0,0,0,.55);padding:14px;overflow:hidden;position:relative}
+.phone .bar{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.phone .dot{width:26px;height:26px;border-radius:50%;background:#2a2a2a}
+.phone .ln{height:8px;border-radius:6px;background:#1d1d1d}
+.phone .bub{max-width:78%;padding:9px 12px;border-radius:14px;margin:7px 0;font-size:.72rem;line-height:1.5}
+.phone .bub.them{background:#202020;color:#e9e9e9}
+.phone .bub.me{background:#d9fdd3;color:#111b21;margin-inline-start:auto}
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:10px 0 44px}
+@media(max-width:760px){.feats{grid-template-columns:1fr 1fr}}
+.f{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px}
+.f .i{font-size:1.4rem}
+.f b{display:block;margin:8px 0 4px;font-size:.98rem}
+.f span{color:var(--mut);font-size:.85rem}
+.note{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;color:var(--mut);font-size:.88rem;margin-bottom:34px}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mut);font-size:.85rem;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="logo.svg" alt="">
+    <b>Mido Chat Ali</b>
+  </header>
+
+  <section class="hero">
+    <div>
+      <h1>دردشة، مكالمات، أخبار وفيديوهات في تطبيق واحد</h1>
+      <p>تطبيق بسيط وسريع، بالعربي، بيشتغل على الموبايل من المتصفح على طول من غير تحميل، وفيه نسخة أندرويد لو حبيت تثبته.</p>
+      <div class="cta">
+        <a class="btn p" href="./">افتح التطبيق</a>
+        <a class="btn s" href="https://github.com/mido-nour-tareeq/midochat/releases/download/v1.3/midochat.apk">حمّل نسخة أندرويد</a>
+      </div>
+    </div>
+    <div class="phone" aria-hidden="true">
+      <div class="bar"><div class="dot"></div><div class="ln" style="width:70px"></div></div>
+      <div class="bub them">إزيك يا ميدو، جاهز بكرة؟</div>
+      <div class="bub me">تمام، هجهز</div>
+      <div class="bub them">ابعتلي اللينك بتاع التذاكر</div>
+      <div class="bub me">ماشي هبعتهولك حالًا</div>
+      <div class="bub them">شكرًا 🙏</div>
+    </div>
+  </section>
+
+  <section class="feats">
+    <div class="f"><div class="i">💬</div><b>دردشة ومجموعات</b><span>رسايل نصية وصور وصوت وملصقات</span></div>
+    <div class="f"><div class="i">📞</div><b>مكالمات صوت وفيديو</b><span>مباشرة من التطبيق</span></div>
+    <div class="f"><div class="i">📰</div><b>أخبار</b><span>عاجل، مصر، عربي، رياضة</span></div>
+    <div class="f"><div class="i">🎬</div><b>فيديوهات</b><span>كوميديا، كورة، رمضان، تكنولوجيا</span></div>
+    <div class="f"><div class="i">📖</div><b>القرآن الكريم</b><span>١١٤ سورة للقراية</span></div>
+    <div class="f"><div class="i">🕌</div><b>مواقيت الصلاة</b><span>القاهرة · أذكار · عدّاد الصلاة على النبي</span></div>
+  </section>
+
+  <div class="note">
+    التطبيق مجاني، ومفيش فيه إعلانات من عندنا. الفيديوهات بتتفرج من مشغل يوتيوب الرسمي، والإعلانات اللي بتظهر جوه المشغل من يوتيوب نفسه.
+    نسخة الويب بتشتغل على طول من المتصفح؛ نسخة الأندرويد اختيارية.
+  </div>
+
+  <footer>
+    <span>Mido Chat Ali</span>
+    <span><a href="privacy.html">الخصوصية والقواعد</a></span>
+  </footer>
+</div>
+</body>
+</html>

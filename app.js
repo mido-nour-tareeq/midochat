@@ -1440,7 +1440,7 @@
       const feed = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + f.ch;
       const r = await fetch('https://api.rss2json.com/v1/api.json?count=8&rss_url=' + encodeURIComponent(feed));
       const j = await r.json();
-      const items = (j.items || []).map(x => ({ t: x.title, l: x.link, d: x.pubDate, img: x.thumbnail || '', v: ytId(x.link) })).filter(x => x.v);
+      const items = (j.items || []).map(x => { const v = ytId(x.link); return { t: x.title, l: x.link, d: x.pubDate, img: 'https://i.ytimg.com/vi/' + v + '/hqdefault.jpg', v: v }; }).filter(x => x.v);
       try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items: items })); } catch (e) { }
       return items;
     } catch (e) { return []; }
@@ -1469,7 +1469,7 @@
     if (!all.length) { grid.append(h('div', { class: 'empty' }, h('div', { text: '🎬', style: 'font-size:2.6rem' }), h('p', { text: 'مفيش فيديوهات دلوقتي. جرّب تاني بعد شوية.' }))); return; }
     all.forEach(v => {
       const card = h('div', { class: 'vcard' },
-        h('div', { class: 'vthumb' }, v.img ? h('img', { src: v.img, alt: '', loading: 'lazy' }) : null, h('span', { class: 'vplay', text: '▶' })),
+        h('div', { class: 'vthumb' }, v.img ? h('img', { src: v.img, alt: '', loading: 'lazy', on: { error: e => e.target.remove() } }) : null, h('span', { class: 'vplay', text: '▶' })),
         h('div', { class: 'vt2', text: v.t }), h('div', { class: 'vs', text: v.src }));
       card.onclick = () => playVideo(v);
       grid.append(card);

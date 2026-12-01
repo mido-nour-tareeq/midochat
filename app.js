@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 50;
+  const APP_V = 51;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -211,6 +211,8 @@
     if (t === 'group') return chatView(Object.assign({ is_group: true }, arg));
     if (t === 'newgroup') return newGroupView();
     if (t === 'people') return peopleView();
+    if (t === 'quran') return quranView();
+    if (t === 'admin') return adminView();
   }
   let reqCount = 0;
   function topBar() {
@@ -927,6 +929,8 @@
       });
     }
 
+    let adminRow = null;
+    try { if (await isAdmin()) adminRow = row('لوحة الإدارة', 'المستخدمين والإبلاغات', h('span', { text: '‹' }), () => show('admin')); } catch (e) { }
     body.append(
       h('div', { class: 'set-prof' }, pic,
         h('div', { class: 'set-pinfo' }, h('div', { class: 'pn', text: ME.name }), h('div', { class: 'pa', text: ME.about || 'اكتب حالتك' })),
@@ -949,6 +953,7 @@
       head('الذكر والصلاة'),
       card(
         row('مواقيت الصلاة والأذكار', 'القاهرة · عدّاد الصلاة على النبي', h('span', { text: '‹' }), () => show('faith')),
+        row('القرآن الكريم', '١١٤ سورة · مصحف للقراية', h('span', { text: '‹' }), () => show('quran')),
         row('اهتماماتي', (myInterests().length ? myInterests().length + ' اختيار' : 'اختار اللي يهمك'), h('span', { text: '‹' }), () => show('interests', true))
       ),
       head('الإشعارات'),
@@ -966,6 +971,8 @@
         row('تحديث النسخة', 'لو التطبيق باين قديم أو مش فيه آخر حاجة، اضغط هنا', h('span', { text: '‹' }), forceUpdate),
         window.SnapNative ? row('التطبيق', 'انت شغال من تطبيق أندرويد ✅', null) : row('حمّل التطبيق', 'نسخة أندرويد (APK)', h('span', { text: '‹' }), () => { location.href = 'https://github.com/mido-nour-tareeq/midochat/releases/latest/download/midochat.apk'; })
       ),
+      adminRow ? head('الإدارة') : null,
+      adminRow ? card(adminRow) : null,
       head('خروج وحذف'),
       card(
         row('تسجيل خروج', null, null, async () => { save(null); ME = null; location.hash = ''; location.reload(); }),
@@ -1627,6 +1634,112 @@
     avail.forEach(pair => cbar.append(chip(pair[0], pair[1])));
     draw();
     body.append(h('p', { class: 'hint small center', style: 'padding:14px 12px 90px', text: 'الفيديوهات بتتفرج من مشغل يوتيوب الرسمي، ومفيش تحميل أو إعادة نشر.' }));
+  }
+
+  // ---------- quran ----------
+  const QAPI = 'https://api.alquran.cloud/v1';
+  let qList = null;
+  async function quranIndex() {
+    if (qList) return qList;
+    try { const r = await fetch(QAPI + '/surah'); const j = await r.json(); qList = j.data || []; } catch (e) { qList = []; }
+    return qList;
+  }
+  const qCacheKey = n => 'mc_q_' + n;
+  async function quranSurah(n) {
+    try { const c = localStorage.getItem(qCacheKey(n)); if (c) return JSON.parse(c); } catch (e) { }
+    const r = await fetch(QAPI + '/surah/' + n + '/quran-uthmani'); const j = await r.json();
+    const d = j.data || {}; try { localStorage.setItem(qCacheKey(n), JSON.stringify(d)); } catch (e) { }
+    return d;
+  }
+  async function quranView() {
+    const body = h('div', { class: 'body' });
+    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('faith') } }), h('h1', { text: 'القرآن الكريم' })), body, bottomNav());
+    const srch = h('input', { class: 'fld', placeholder: 'دوّر على سورة', style: 'margin:10px 12px' });
+    const list = h('div', {});
+    body.append(srch, list);
+    const last = localStorage.getItem('mc_q_last');
+    const draw = (q) => {
+      list.textContent = '';
+      const arr = (qList || []).filter(s => !q || s.name.includes(q) || String(s.number) === q);
+      if (!arr.length) { list.append(h('p', { class: 'hint small center', style: 'padding:24px', text: 'مفيش نتايج' })); return; }
+      arr.forEach(s => list.append(h('div', { class: 'row', on: { click: () => quranRead(s.number) } },
+        h('div', { class: 'qnum', text: s.number }),
+        h('div', { class: 'sp' }, h('b', { text: s.name.replace('سُورَةُ ', '') }), h('div', { class: 'sub', text: s.numberOfAyahs + ' آية · ' + (s.revelationType === 'Meccan' ? 'مكية' : 'مدنية') })),
+        last === String(s.number) ? h('small', { class: 'hint', text: 'بتقرأها' }) : null)));
+    };
+    srch.oninput = () => draw(srch.value.trim());
+    list.append(h('p', { class: 'hint small center', style: 'padding:24px', text: 'بنجيب السور...' }));
+    await quranIndex();
+    draw('');
+  }
+  async function quranRead(n) {
+    const body = h('div', { class: 'body qbody' });
+    const title = h('h1', { text: 'السورة ' + n, style: 'font-size:1rem' });
+    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('quran') } }), title), body, bottomNav());
+    body.append(h('p', { class: 'hint small center', style: 'padding:24px', text: 'بنجيب الآيات...' }));
+    const d = await quranSurah(n);
+    body.textContent = '';
+    title.textContent = (d.name || '').replace('سُورَةُ ', '') || ('السورة ' + n);
+    try { localStorage.setItem('mc_q_last', String(n)); } catch (e) { }
+    const wrap = h('div', { class: 'qread' });
+    if (n !== 1 && n !== 9) wrap.append(h('div', { class: 'qbism', text: 'بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ' }));
+    (d.ayahs || []).forEach(a => wrap.append(h('div', { class: 'qayah' },
+      h('div', { class: 'qtxt', text: a.text }),
+      h('div', { class: 'qnum2', text: '﴿' + a.numberInSurah + '﴾' }))));
+    body.append(wrap);
+    const nav = h('div', { class: 'qnav' },
+      h('button', { class: 'btn sec', text: 'السورة اللي قبلها', on: { click: () => n > 1 && quranRead(n - 1) } }),
+      h('button', { class: 'btn sec', text: 'السورة اللي بعدها', on: { click: () => n < 114 && quranRead(n + 1) } }));
+    body.append(nav);
+    body.scrollTop = 0;
+  }
+
+  // ---------- admin ----------
+  async function isAdmin() {
+    try { const r = await rpc('chat_is_admin'); if (!r.ok) return false; return (await r.json()) === true; } catch (e) { return false; }
+  }
+  async function adminView() {
+    const body = h('div', { class: 'body' });
+    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('settings') } }), h('h1', { text: 'الإدارة' })), body, bottomNav());
+    body.append(h('p', { class: 'hint small center', style: 'padding:20px', text: 'بنحمّل...' }));
+    const st = await (await rpc('chat_admin_stats')).json();
+    const reps = await (await rpc('chat_admin_reports')).json();
+    body.textContent = '';
+    const stat = (n, l) => h('div', { class: 'astat' }, h('b', { text: String(n == null ? '—' : n) }), h('span', { text: l }));
+    body.append(h('div', { class: 'agrid' }, stat(st.users, 'مستخدم'), stat(st.messages, 'رسالة'), stat(st.groups, 'مجموعة'), stat(st.group_messages, 'رسالة جروب'), stat(st.reports, 'إبلاغ'), stat(st.online_today, 'حساب جديد ٢٤ س')));
+    const srch = h('input', { class: 'fld', placeholder: 'دوّر على مستخدم بالاسم أو اليوزر', style: 'margin:6px 12px' });
+    const ulist = h('div', {});
+    body.append(h('div', { class: 'set-head', text: 'المستخدمين' }), srch, ulist);
+    const drawUsers = async () => {
+      ulist.textContent = ''; ulist.append(h('p', { class: 'hint small', style: 'padding:12px', text: 'بندوّر...' }));
+      const l = await (await rpc('chat_admin_users', { q: srch.value.trim() })).json();
+      ulist.textContent = '';
+      if (!l || !l.length) { ulist.append(h('p', { class: 'hint small', style: 'padding:12px', text: 'مفيش مستخدمين' })); return; }
+      l.forEach(u => ulist.append(h('div', { class: 'row', style: 'cursor:default' },
+        avatar(u.avatar_path),
+        h('div', { class: 'sp' }, h('b', { text: u.name || 'بدون اسم' }), h('div', { class: 'sub', text: '@' + (u.username || '—') + ' · ' + (u.msgs || 0) + ' رسالة' })),
+        h('button', { class: 'mini sec', text: 'حذف', on: { click: () => adminDeleteUser(u) } }))));
+    };
+    srch.oninput = () => { clearTimeout(srch._t); srch._t = setTimeout(drawUsers, 400); };
+    await drawUsers();
+    body.append(h('div', { class: 'set-head', text: 'الإبلاغات' }));
+    if (!reps || !reps.length) body.append(h('p', { class: 'hint small', style: 'padding:12px', text: 'مفيش إبلاغات' }));
+    else reps.forEach(r => body.append(h('div', { class: 'row', style: 'cursor:default' },
+      h('div', { class: 'sp' }, h('b', { text: (r.reporter_name || 'حد') + ' بلّغ عن ' + (r.reported_name || 'حد') }), h('div', { class: 'sub', text: r.reason || 'بدون سبب' })))));
+    body.append(h('p', { class: 'hint small center', style: 'padding:20px', text: 'صلاحيات الإدارة بتتنفذ على السيرفر، ومحدش يقدر ياخدها من غير ما تتضاف له.' }));
+  }
+  function adminDeleteUser(u) {
+    const go = h('button', { class: 'btn red', text: 'أيوه، احذف الحساب' });
+    const s = modal([h('h3', { text: '⚠️ حذف ' + (u.name || 'المستخدم') }),
+      h('p', { text: 'هيتمسح حسابه ورسايله ومجموعاته. مفيش رجوع.' }), go,
+      h('button', { class: 'btn sec', text: 'لأ، رجوع', on: { click: () => s.remove() } })], true);
+    go.onclick = async () => {
+      go.disabled = true; go.textContent = 'بيحذف...';
+      const r = await rpc('chat_admin_delete_user', { target: u.id });
+      const ok = r.ok && (await r.json()) === true;
+      s.remove(); toast(ok ? 'الحساب اتمسح' : 'مقدرناش نحذف الحساب');
+      if (ok) show('admin');
+    };
   }
 
   // ---------- start ----------

@@ -107,7 +107,7 @@
     };
     a.append(h('img', { class: 'logo', src: 'icon-192.png', alt: '' }), h('h2', { class: 'center', text: 'ميدو شات' }),
       h('p', { class: 'hint center', text: signup ? 'اعمل حساب برقم موبايلك' : 'ادخل برقم موبايلك والباسورد' }),
-      h('div', { class: 'sel' }, cc, ph), signup ? nm : null, pw, go, msg,
+      h('div', { class: 'sel' }, cc, ph), ...(signup ? [nm] : []), pw, go, msg,
       h('div', { class: 'center' }, h('button', { class: 'link', text: signup ? 'عندي حساب. دخول' : 'مفيش عندي حساب. إنشاء حساب', on: { click: () => authView(signup ? 'login' : 'signup') } })),
       h('div', { class: 'warn', text: 'تنبيه: التطبيق مش بيتأكد إن الرقم بتاعك (مفيش كود SMS). ومفيش طريقة لاستعادة الباسورد لو نسيته. احفظه كويس.' }),
       h('p', { class: 'hint small center' }, 'بالدخول إنت موافق على ', h('a', { href: 'privacy.html', target: '_blank', text: 'الخصوصية والقواعد' })));

@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 46;
+  const APP_V = 47;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1474,7 +1474,7 @@
     { id: 'epl', name: 'Premier League', ch: 'UCG5qGWdu8nIRZqJ_GgDwQ-w', tags: ['epl'] },
     { id: 'skypl', name: 'Sky Sports Premier League', ch: 'UCNAf1k0yIjyGu3k9BwAg3lg', tags: ['epl'] },
     { id: 'realmadrid', name: 'Real Madrid', ch: 'UCWV3obpZVGgJ3j9FVhEjF2Q', tags: ['epl'] },
-    { id: 'masra7', name: 'مسرح مصر', ch: 'UCAKswwzFACIfgfxfGquOGvA', tags: ['comedy'] },
+    { id: 'masra7', name: 'مسرح مصر', ch: 'UC1e7MOlHXjOMpodPrag5lDw', tags: ['comedy'] },
     { id: 'amrwahba', name: 'عمرو وهبه', ch: 'UCFnC3eInPc5tNkY2MDhmgAA', tags: ['comedy'] },
     { id: 'ideology', name: 'Ideology Productions', ch: 'UCzSn0TJ5JNeYXeKuW9zmX_Q', tags: ['comedy'] },
     { id: 'kmedia', name: 'Kmedia Production', ch: 'UCF88Atx-tqGKJVHRLm7ZZ3g', tags: ['comedy'] },
@@ -1486,7 +1486,13 @@
     { id: 'karara', name: 'أمير كرارة', ch: 'UC1NReWqScnQ4sJUsYwRp9ug', tags: ['drama'] },
     { id: 'elawady', name: 'أحمد العوضي', ch: 'UCJBxRM4FpdMF1xEPBCNX8cg', tags: ['drama'] },
     { id: 'mbcmasr', name: 'MBC مصر', ch: 'UCnFKsbAof9fRv614I4wJX_w', tags: [] },
-    { id: 'ontv', name: 'ON', ch: 'UCpuCos88YFmYxjHamHhEJhA', tags: [] }
+    { id: 'ontv', name: 'ON', ch: 'UCpuCos88YFmYxjHamHhEJhA', tags: [] },
+    { id: 'mina', name: 'مينا نادر', ch: 'UCfnmeEVx3CyWbUvSJLztQ7g', tags: ['comedy'] },
+    { id: 'omar', name: 'عمر الجمل', ch: 'UC01JWfDipCoOOR_dO8quxqg', tags: ['comedy'] },
+    { id: 'naama', name: 'محمد نعمه', ch: 'UCvUeI4o2UG_OUOB4Q8DQnmQ', tags: ['comedy'] },
+    { id: 'momos', name: 'محمد علي (Momos)', ch: 'UCnNSyqBjMjVXISKNCa2cPnw', tags: ['comedy'] },
+    { id: 'workshop', name: 'Workshop Production', ch: 'UCfyMrlQlwkp0pROaPdTc4Hw', tags: ['comedy'] },
+    { id: 'shaltout', name: 'عمر شلتوت', ch: 'UCrLRjN5Jc1iTw2YxVbX3Esw', tags: ['egypt'] }
   ];
   const VCATS = [['', 'الكل'], ['drama', 'رمضان/مسلسلات'], ['comedy', 'كوميديا'], ['ahly', 'الأهلي'], ['zamalek', 'الزمالك'], ['egypt', 'الدوري المصري'], ['epl', 'الدوري الإنجليزي'], ['tech', 'تكنولوجيا']];
   const dec = t => String(t || '').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
@@ -1497,7 +1503,7 @@
     try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < 1800000) return c.items; } catch (e) { }
     try {
       const feed = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + f.ch;
-      const r = await fetch('https://api.rss2json.com/v1/api.json?count=6&rss_url=' + encodeURIComponent(feed));
+      const r = await fetch('https://api.rss2json.com/v1/api.json?count=15&rss_url=' + encodeURIComponent(feed));
       const j = await r.json();
       const items = (j.items || []).map(x => { const v = ytId(x.link); return { t: x.title, l: x.link, d: x.pubDate, img: 'https://i.ytimg.com/vi/' + v + '/hqdefault.jpg', v: v }; }).filter(x => x.v);
       try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items: items })); } catch (e) { }
@@ -1588,22 +1594,27 @@
     const all = [];
     await Promise.all(list.map(async f => { (await videoItems(f)).forEach(v => all.push(Object.assign({ src: f.name, tags: f.tags }, v))); }));
     all.sort((a, b) => new Date(b.d || 0) - new Date(a.d || 0));
-    let cat = '';
+    let cat = '', shownN = 24;
     const draw = () => {
       grid.textContent = '';
       const shown = cat ? all.filter(x => (x.tags || []).indexOf(cat) >= 0) : all;
       if (!shown.length) { grid.append(h('div', { class: 'empty' }, h('div', { text: '🎬', style: 'font-size:2.6rem' }), h('p', { text: 'مفيش فيديوهات في القسم ده دلوقتي.' }))); return; }
-      shown.forEach(v => {
+      shown.slice(0, shownN).forEach(v => {
         const card = h('div', { class: 'vcard' },
           h('div', { class: 'vthumb' }, v.img ? h('img', { src: v.img, alt: '', loading: 'lazy', on: { error: e => e.target.remove() } }) : null, h('span', { class: 'vplay', text: '▶' })),
           h('div', { class: 'vt2', text: dec(v.t) }), h('div', { class: 'vs', text: v.src }));
         card.onclick = () => playVideo(v, shown);
         grid.append(card);
       });
+      if (shown.length > shownN) {
+        const more = h('button', { class: 'vmore', text: 'حمّل أكتر (' + (shown.length - shownN) + ')' });
+        more.onclick = () => { shownN += 24; draw(); };
+        grid.append(more);
+      }
     };
     const chip = (id, label) => {
       const c = h('button', { class: 'fchip' + (cat === id ? ' on' : ''), text: label });
-      c.onclick = () => { cat = id; cbar.querySelectorAll('.fchip').forEach(x => x.classList.remove('on')); c.classList.add('on'); draw(); };
+      c.onclick = () => { cat = id; shownN = 24; cbar.querySelectorAll('.fchip').forEach(x => x.classList.remove('on')); c.classList.add('on'); draw(); };
       return c;
     };
     const avail = VCATS.filter(pair => !pair[0] || list.some(f => f.tags.indexOf(pair[0]) >= 0));

@@ -164,8 +164,13 @@
       h('button', { text: '＋', title: 'جديد', on: { click: () => menu([['الناس (كل المستخدمين)', () => show('people')], ['إضافة صديق بكود أو يوزر', () => show('add')], ['مجموعة جديدة', () => show('newgroup')]]) } }));
   }
   function bottomNav() {
-    const btn = (id, ic, label, extra) => h('button', { class: tab === id ? 'on' : '', on: { click: () => show(id) } }, h('span', { class: 'i', text: ic }), label, extra || null);
-    return h('div', { class: 'bnav' }, btn('chats', '💬', 'الدردشات'), btn('req', '👥', 'الطلبات', h('span', { class: 'b', id: 'rb', hidden: true })), btn('settings', '⚙️', 'الإعدادات'));
+    const ICON = {
+      chats: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.6-.7L3 21l1.9-5a8.2 8.2 0 0 1-.9-3.7 8.4 8.4 0 0 1 8.4-8.3A8.4 8.4 0 0 1 21 11.5z"/></svg>',
+      req: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 8.5a3 3 0 0 1 0 6"/><path d="M18.5 20a5.5 5.5 0 0 0-3-4.9"/></svg>',
+      settings: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.5-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.5l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>'
+    };
+    const btn = (id, label, extra) => { const b = h('button', { class: tab === id ? 'on' : '', on: { click: () => show(id) } }, label, extra || null); const i = h('span', { class: 'i' }); i.innerHTML = ICON[id]; b.prepend(i); return b; };
+    return h('div', { class: 'bnav' }, btn('chats', 'الدردشات'), btn('req', 'الطلبات', h('span', { class: 'b', id: 'rb', hidden: true })), btn('settings', 'الإعدادات'));
   }
   function mainView() {
     const body = h('div', { class: 'body' });
@@ -342,6 +347,8 @@
         if (m.body) b.append(h('div', { text: m.body }));
       } else if (m.kind === 'voice') {
         const pb = h('button', { class: 'vp', text: '▶' }), fill = h('i'), lab = h('span', { class: 'vt', text: fmtDur(m.dur || 0) });
+        let rate = 1;
+        const sp = h('button', { class: 'vsp', text: '1x' });
         const track = h('div', { class: 'vbar' }, fill); let au = null;
         pb.onclick = async () => {
           if (au && !au.paused) { au.pause(); pb.textContent = '▶'; return; }
@@ -353,7 +360,9 @@
           }
           try { await au.play(); pb.textContent = '⏸'; } catch (e) { toast('الجهاز ده مش قادر يشغل الرسالة الصوتية دي'); }
         };
-        b.append(h('div', { class: 'vrow' }, pb, track, lab));
+        sp.onclick = () => { const rates = [1, 1.5, 2]; rate = rates[(rates.indexOf(rate) + 1) % 3]; sp.textContent = rate + 'x'; if (au) au.playbackRate = rate; };
+        const who = !mine ? avatar(G ? (members[m.sender] && members[m.sender].avatar_path) : (cur && cur.avatar_path), 'vav') : null;
+        b.append(h('div', { class: 'vrow' }, who, pb, track, lab, sp));
       } else b.append(h('div', { text: m.body }));
       const t = h('div', { class: 't' }, hm(m.created_at));
       if (mine && !G) t.append(h('span', { class: 'k' + (m.read_at ? ' r' : ''), text: m.read_at ? '✓✓' : '✓' }));

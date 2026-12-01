@@ -778,47 +778,139 @@
   async function settingsView() {
     const body = h('div', { class: 'body' });
     view.append(h('div', { class: 'top' }, h('h1', { text: 'الإعدادات' })), body, bottomNav());
-    const pic = avatar(ME.avatar_path, 'big'); const file = h('input', { type: 'file', accept: 'image/*', hidden: true });
+
+    const sw = (on, tap) => {
+      const e = h('button', { class: 'sw' + (on ? ' on' : ''), 'aria-pressed': on ? 'true' : 'false' }, h('i'));
+      e.addEventListener('click', ev => { ev.stopPropagation(); tap(); });
+      return e;
+    };
+    const row = (title, sub, right, tap, extra) => {
+      const r = h('div', { class: 'set-row' + (tap ? ' tap' : '') + (extra ? ' ' + extra : '') },
+        h('div', { class: 'set-txt' }, h('div', { class: 't', text: title }), sub ? h('div', { class: 's', text: sub }) : null),
+        h('div', { class: 'set-right' }, right || null));
+      if (tap) r.addEventListener('click', tap);
+      return r;
+    };
+    const card = (...rows) => h('div', { class: 'set-card' }, rows);
+    const head = t => h('div', { class: 'set-head', text: t });
+    const copy = async (txt, msg) => { try { await navigator.clipboard.writeText(txt); toast(msg || 'اتنسخ'); } catch (e) { toast(txt); } };
+
+    const pic = avatar(ME.avatar_path, 'big');
+    const picRefs = [pic];
+    const file = h('input', { type: 'file', accept: 'image/*', hidden: true });
     file.onchange = async () => {
       const f0 = file.files[0]; if (!f0) return;
       try {
         const b = await shrink(f0); const p = ME.id + '/avatar-' + Date.now() + '.jpg';
         const r = await api('/storage/v1/object/chat-av/' + p, { method: 'POST', body: b, headers: { 'Content-Type': 'image/jpeg' } });
-        if (!r.ok) return toast('مقدرناش نرفع الصورة');
+        if (!r.ok) { toast('مقدرناش نرفع الصورة'); return; }
         const old = ME.avatar_path;
         await api('/rest/v1/chat_profiles?id=eq.' + ME.id, { method: 'PATCH', body: JSON.stringify({ avatar_path: p }) });
         if (old) api('/storage/v1/object/chat-av/' + old, { method: 'DELETE', headers: { 'Content-Type': '' } });
-        ME.avatar_path = p; pic.src = avUrl(p);
+        ME.avatar_path = p;
+        picRefs.forEach(x => { if (x && x.isConnected) x.src = avUrl(p); });
+        toast('الصورة اتغيرت');
       } catch (e) { toast('الصورة دي مش مدعومة'); }
+      file.value = '';
     };
-    const nm = h('input', { class: 'fld', value: ME.name, maxlength: 40 });
-    const ab = h('input', { class: 'fld', value: ME.about, maxlength: 100 });
-    const bl = h('div');
-    const pb = h('button', { class: 'btn sec', text: pushOK() ? 'الإشعارات: ...' : 'الإشعارات مش مدعومة هنا (افتح الموقع من كروم وضيفه للشاشة الرئيسية)' });
-    if (pushOK()) { const rf = async () => { pb.textContent = 'الإشعارات: ' + ((await pushState()) ? 'شغالة ✅ (اضغط للإيقاف)' : 'مقفولة (اضغط للتشغيل)'); }; rf(); pb.onclick = async () => { if (await pushState()) { await pushOff(); } else { const ok = await pushOn(); if (!ok) toast('الإشعارات اتمنعت أو مش مدعومة'); } rf(); }; }
-    body.append(h('div', { class: 'pad center' }, pic, h('div', {}, h('button', { class: 'link', text: 'تغيير الصورة', on: { click: () => file.click() } })), file),
-      h('div', { class: 'pad' }, h('small', { class: 'hint', text: 'الاسم' }), nm, h('small', { class: 'hint', text: 'الحالة' }), ab,
-        h('button', { class: 'btn', text: 'حفظ', on: { click: async () => { const r = await api('/rest/v1/chat_profiles?id=eq.' + ME.id, { method: 'PATCH', body: JSON.stringify({ name: nm.value.trim() || ME.name, about: ab.value.trim() || ME.about }) }); if (r.ok) { ME.name = nm.value.trim() || ME.name; ME.about = ab.value.trim() || ME.about; } toast(r.ok ? 'اتحفظ' : 'حصلت مشكلة'); } } }),
-        ME.phone ? h('p', { class: 'hint small', text: 'رقم قديم محفوظ من نسخة قديمة: ' + pretty(ME.phone) }): null,
-        h('p', { class: 'hint small', text: 'اسم المستخدم: ' + (ME.username || '—') + ' · رقم الدعوة: ' + ME.code }),
-        h('button', { class: 'btn sec', text: 'المظهر: ' + (getTheme() === 'light' ? 'فاتح ☀️' : 'غامق 🌙') + ' (اضغط للتغيير)', on: { click: function () { setTheme(getTheme() === 'light' ? 'dark' : 'light'); show('settings'); } } }),
-      h('button', { class: 'btn sec', text: 'أظهرني في قائمة الناس: ' + (ME.discover === false ? 'مخفي 🔒' : 'ظاهر 👁') + ' (اضغط للتغيير)', on: { click: async () => { const v = ME.discover === false ? true : false; const r = await api('/rest/v1/chat_profiles?id=eq.' + ME.id, { method: 'PATCH', body: JSON.stringify({ discover: v }) }); if (r.ok) { ME.discover = v; toast(v ? 'بقيت ظاهر في قائمة الناس' : 'بقيت مخفي من قائمة الناس'); show('settings'); } else toast('حصلت مشكلة'); } } }),
-      h('button', { class: 'btn sec', text: 'رابط الدعوة وإضافة صديق', on: { click: () => show('add') } }),
-        pb,
-        h('button', { class: 'btn sec', text: 'خلفية المحادثات', on: { click: () => wallPicker() } }),
-        window.SnapNative ? null : h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: 'https://github.com/mido-nour-tareeq/midochat/releases/latest/download/midochat.apk', text: 'حمّل التطبيق (أندرويد)' }),
-        h('h4', { text: 'المحظورين' }), bl,
-        h('button', { class: 'btn sec', text: 'الخصوصية والقواعد', on: { click: () => window.open('privacy.html', '_blank') } }),
-        h('button', { class: 'btn sec', text: 'تسجيل خروج', on: { click: async () => { save(null); ME = null; location.hash = ''; location.reload(); } } }),
-        h('button', { class: 'btn red', text: 'حذف حسابي نهائيا', on: { click: delAccount } }),
-        h('p', { class: 'hint small', text: 'النسخة 1.2. المكالمات لسه مش موجودة.' })));
+
+    const editProfile = () => {
+      const big = avatar(ME.avatar_path, 'big');
+      picRefs.push(big);
+      const nm = h('input', { class: 'fld', value: ME.name, maxlength: 40 });
+      const ab = h('input', { class: 'fld', value: ME.about || '', maxlength: 100 });
+      const sv = h('button', { class: 'btn', text: 'حفظ' });
+      const s = modal([
+        h('h3', { text: 'تعديل البروفايل' }),
+        h('div', { class: 'center' }, big, h('div', {}, h('button', { class: 'link', text: 'تغيير الصورة', on: { click: () => file.click() } }))),
+        h('small', { class: 'hint', text: 'الاسم' }), nm,
+        h('small', { class: 'hint', text: 'الحالة' }), ab,
+        sv
+      ], true);
+      sv.addEventListener('click', async () => {
+        sv.disabled = true;
+        const n = nm.value.trim() || ME.name, a2 = ab.value.trim();
+        const r = await api('/rest/v1/chat_profiles?id=eq.' + ME.id, { method: 'PATCH', body: JSON.stringify({ name: n, about: a2 }) });
+        sv.disabled = false;
+        if (!r.ok) return toast('حصلت مشكلة');
+        ME.name = n; ME.about = a2;
+        s.remove(); toast('اتحفظ'); show('settings');
+      });
+    };
+
     const bs = await jget('/rest/v1/chat_blocks?select=blocked&blocker=eq.' + uid());
-    if (!bs.length) bl.append(h('p', { class: 'hint small', text: 'مفيش حد محظور.' }));
-    else {
+    const blockedSheet = async () => {
+      const list = h('div');
+      const s = modal([h('h3', { text: 'المحظورين' }), list, h('button', { class: 'btn sec', text: 'إغلاق', on: { click: () => s.remove() } })], true);
+      if (!bs.length) { list.append(h('p', { class: 'hint small', text: 'مفيش حد محظور.' })); return; }
       const ps = await jget('/rest/v1/chat_profiles?select=id,name&id=in.(' + bs.map(b => b.blocked).join(',') + ')');
-      // profiles of blocked users may be hidden by RLS; fall back to a generic label
-      bs.forEach((b, i) => { const p = ps.find(x => x.id === b.blocked); bl.append(h('div', { class: 'row', style: 'padding:6px 0' }, h('div', { class: 'sp', text: p ? p.name : 'مستخدم محظور ' + (i + 1) }), h('button', { class: 'mini sec', text: 'فك الحظر', on: { click: async () => { await api('/rest/v1/chat_blocks?blocked=eq.' + b.blocked, { method: 'DELETE' }); show('settings'); } } }))); });
+      bs.forEach((b, i) => {
+        const p = ps.find(x => x.id === b.blocked);
+        list.append(h('div', { class: 'row', style: 'padding:8px 0' },
+          h('div', { class: 'sp', text: p ? p.name : 'مستخدم محظور ' + (i + 1) }),
+          h('button', { class: 'mini sec', text: 'فك الحظر', on: { click: async () => { await api('/rest/v1/chat_blocks?blocked=eq.' + b.blocked, { method: 'DELETE' }); s.remove(); show('settings'); } } })));
+      });
+    };
+
+    const toggleDiscover = async () => {
+      const v = ME.discover === false ? true : false;
+      const r = await api('/rest/v1/chat_profiles?id=eq.' + ME.id, { method: 'PATCH', body: JSON.stringify({ discover: v }) });
+      if (r.ok) { ME.discover = v; toast(v ? 'بقيت ظاهر في قائمة الناس' : 'بقيت مخفي من قائمة الناس'); show('settings'); }
+      else toast('حصلت مشكلة');
+    };
+    const toggleTheme = () => { setTheme(getTheme() === 'light' ? 'dark' : 'light'); show('settings'); };
+
+    let pushSw = null;
+    if (pushOK()) {
+      pushSw = sw(false, async () => {
+        if (await pushState()) await pushOff();
+        else { const ok = await pushOn(); if (!ok) toast('الإشعارات اتمنعت أو مش مدعومة'); }
+        const on = await pushState();
+        pushSw.classList.toggle('on', !!on); pushSw.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
     }
+
+    body.append(
+      h('div', { class: 'set-prof' }, pic,
+        h('div', { class: 'set-pinfo' }, h('div', { class: 'pn', text: ME.name }), h('div', { class: 'pa', text: ME.about || 'اكتب حالتك' })),
+        h('button', { class: 'mini', text: 'تعديل', on: { click: () => editProfile() } })),
+      file,
+      head('الحساب'),
+      card(
+        row('الاسم', null, h('span', { text: ME.name }), () => editProfile()),
+        row('الحالة', null, h('span', { text: ME.about || '—' }), () => editProfile()),
+        row('اسم المستخدم', null, h('span', { text: '@' + (ME.username || '—') }), () => copy('@' + (ME.username || ''), 'اتنسخ اسم المستخدم')),
+        row('رقم الدعوة', 'اضغط تنسخه وتبعته لصاحبك', h('span', { text: ME.code }), () => copy(ME.code, 'اتنسخ رقم الدعوة')),
+        row('إضافة صديق', 'رابط الدعوة والبحث', h('span', { text: '‹' }), () => show('add'))
+      ),
+      head('الخصوصية'),
+      card(
+        row('أظهرني في قائمة الناس', ME.discover === false ? 'مخفي، محدش هيلاقيك' : 'ظاهر لكل الناس', sw(ME.discover !== false, toggleDiscover)),
+        row('المحظورين', bs.length ? bs.length + ' محظور' : 'مفيش حد محظور', h('span', { text: '‹' }), () => blockedSheet()),
+        row('الخصوصية والقواعد', null, h('span', { text: '‹' }), () => window.open('privacy.html', '_blank'))
+      ),
+      head('الإشعارات'),
+      card(pushSw
+        ? row('إشعارات الرسايل', 'تنبيه لما تيجي رسالة جديدة', pushSw)
+        : row('إشعارات الرسايل', 'مش مدعومة هنا. افتح الموقع من كروم وضيفه للشاشة الرئيسية', null)),
+      head('الشكل'),
+      card(
+        row('الوضع الغامق', getTheme() === 'light' ? 'فاتح ☀️' : 'غامق 🌙', sw(getTheme() !== 'light', toggleTheme)),
+        row('خلفية المحادثات', null, h('span', { text: '‹' }), () => wallPicker())
+      ),
+      head('التطبيق'),
+      card(
+        row('الإصدار', 'Mido Chat Ali', h('span', { text: '1.2' })),
+        window.SnapNative ? row('التطبيق', 'انت شغال من تطبيق أندرويد ✅', null) : row('حمّل التطبيق', 'نسخة أندرويد (APK)', h('span', { text: '‹' }), () => { location.href = 'https://github.com/mido-nour-tareeq/midochat/releases/latest/download/midochat.apk'; })
+      ),
+      head('الحساب'),
+      card(
+        row('تسجيل خروج', null, null, async () => { save(null); ME = null; location.hash = ''; location.reload(); }),
+        row('حذف حسابي نهائيا', 'هيتمسح كل حاجة ومفيش رجوع', null, delAccount, 'red')
+      ),
+      h('p', { class: 'hint small center', style: 'padding:18px 0 26px', text: 'Mido Chat Ali · النسخة 1.2 · المكالمات لسه مش موجودة' })
+    );
+    if (pushSw) pushState().then(on => { if (pushSw.isConnected) { pushSw.classList.toggle('on', !!on); pushSw.setAttribute('aria-pressed', on ? 'true' : 'false'); } });
   }
   function delAccount() {
     const go2 = h('button', { class: 'btn red', text: 'أيوه، امسح حسابي نهائيا' });

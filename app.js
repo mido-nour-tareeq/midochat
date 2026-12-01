@@ -12,6 +12,42 @@
   const applyTheme = t => { document.documentElement.setAttribute('data-theme', t); const m = document.querySelector('meta[name=theme-color]'); if (m) m.setAttribute('content', t === 'light' ? '#ffffff' : '#000000'); };
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
+  // ---------- keep the installed app on the latest build ----------
+  const APP_V = 43;
+  (function versionCheck() {
+    try {
+      fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+        .then(r => r.json())
+        .then(j => {
+          if (!j || !j.v) return;
+          if (String(j.v) === String(APP_V)) return;
+          const u = new URL(location.href);
+          if (u.searchParams.get('v') === String(j.v)) return;
+          u.searchParams.set('v', String(j.v));
+          u.searchParams.set('t', Date.now());
+          location.replace(u.toString());
+        }).catch(() => { });
+    } catch (e) { }
+  })();
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      try { if (sessionStorage.getItem('mc_sw_reload')) return; sessionStorage.setItem('mc_sw_reload', '1'); } catch (e) { }
+      location.reload();
+    });
+  }
+  async function forceUpdate() {
+    toast('بنجدد النسخة...');
+    try {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+      const ks = await caches.keys();
+      await Promise.all(ks.map(k => caches.delete(k)));
+    } catch (e) { }
+    const u = new URL(location.href);
+    u.searchParams.set('t', Date.now());
+    location.replace(u.toString());
+  }
+
   function h(tag, props, ...kids) {
     const e = document.createElement(tag);
     Object.entries(props || {}).forEach(([k, v]) => {
@@ -920,7 +956,8 @@
       ),
       head('التطبيق'),
       card(
-        row('الإصدار', 'Mido Chat Ali', h('span', { text: '1.3' })),
+        row('الإصدار', 'Mido Chat Ali · النسخة ' + APP_V, h('span', { text: '1.3' })),
+        row('تحديث النسخة', 'لو التطبيق باين قديم أو مش فيه آخر حاجة، اضغط هنا', h('span', { text: '‹' }), forceUpdate),
         window.SnapNative ? row('التطبيق', 'انت شغال من تطبيق أندرويد ✅', null) : row('حمّل التطبيق', 'نسخة أندرويد (APK)', h('span', { text: '‹' }), () => { location.href = 'https://github.com/mido-nour-tareeq/midochat/releases/latest/download/midochat.apk'; })
       ),
       head('خروج وحذف'),
@@ -1462,11 +1499,76 @@
     } catch (e) { return []; }
   }
 
-  function playVideo(v) {
-    const fr = h('iframe', { class: 'vframe', src: 'https://www.youtube.com/embed/' + v.v + '?autoplay=1&rel=0', allow: 'accelerometer; autoplay; encrypted-media; picture-in-picture; fullscreen', allowfullscreen: 'true' });
-    const s = modal([fr, h('div', { class: 'vt', text: v.t }),
-      h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: v.l, target: '_blank', rel: 'noopener', text: 'افتح على يوتيوب' }),
-      h('button', { class: 'btn', text: 'إغلاق', on: { click: () => s.remove() } })], true);
+  let vpOpen = null;
+  window.addEventListener('popstate', () => { if (vpOpen) { vpOpen.remove(); vpOpen = null; } });
+
+  const ICO_BACK = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
+  const ICO_FS = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg>';
+  const ICO_FS_OFF = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>';
+  function iconBtn(cls, svg, label) {
+    const b = h('button', { class: cls, 'aria-label': label });
+    b.innerHTML = svg;
+    return b;
+  }
+
+  function playVideo(v, pool, noPush) {
+    const rel = (pool || []).filter(x => x.v !== v.v);
+    const same = rel.filter(x => x.src === v.src);
+    const near = rel.filter(x => x.src !== v.src && (x.tags || []).some(t => (v.tags || []).indexOf(t) >= 0));
+    const related = same.concat(near).slice(0, 10);
+
+    const src = id => 'https://www.youtube.com/embed/' + id + '?autoplay=1&rel=0&playsinline=1';
+    const fr = h('iframe', { class: 'vpframe', src: src(v.v), allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen', allowfullscreen: 'true', frameborder: '0' });
+    const wrap = h('div', { class: 'vpwrap' }, fr);
+    const titleEl = h('h2', { class: 'vptitle', text: dec(v.t) });
+    const when = v.d ? ' · ' + new Date(v.d).toLocaleDateString('ar-EG') : '';
+    const metaEl = h('div', { class: 'vpmeta', text: v.src + when });
+
+    const fsBtn = iconBtn('vpfs', ICO_FS, 'تكبير الشاشة');
+    const backBtn = iconBtn('vpback', ICO_BACK, 'رجوع');
+    const topbar = h('div', { class: 'vptop' }, backBtn, h('div', { class: 'vptt', text: 'فيديوهات' }), fsBtn);
+
+    const relList = h('div', { class: 'vprel' });
+    const relHead = h('div', { class: 'vphead', text: 'فيديوهات تانية' });
+    const root = h('div', { class: 'vplayer' },
+      topbar, wrap,
+      h('div', { class: 'vpbody' },
+        titleEl, metaEl,
+        h('a', { class: 'vpopen', href: v.l, target: '_blank', rel: 'noopener', text: 'افتح على يوتيوب ↗' }),
+        h('p', { class: 'vpadnote', text: 'الإعلانات اللي بتظهر جوه المشغل من يوتيوب نفسه، مش من التطبيق ومقدرناش نشيلها.' }),
+        related.length ? relHead : null,
+        relList));
+
+    related.forEach(r => {
+      const row = h('div', { class: 'vprelrow' },
+        h('div', { class: 'vprelthumb' }, r.img ? h('img', { src: r.img, alt: '', loading: 'lazy', on: { error: e => e.target.remove() } }) : null),
+        h('div', { class: 'vprelinfo' }, h('div', { class: 'vprelt', text: dec(r.t) }), h('div', { class: 'vprels', text: r.src })));
+      row.onclick = () => { root.remove(); vpOpen = null; playVideo(r, pool, true); };
+      relList.append(row);
+    });
+
+    const close = () => { root.remove(); vpOpen = null; if (!noPush) history.back(); };
+    backBtn.onclick = close;
+    fsBtn.onclick = () => {
+      const el = wrap;
+      if (document.fullscreenElement) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+      if (el.requestFullscreen) el.requestFullscreen().catch(() => root.classList.toggle('vpfson'));
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      else root.classList.toggle('vpfson');
+    };
+    const onFs = () => {
+      const on = !!document.fullscreenElement;
+      fsBtn.innerHTML = on ? ICO_FS_OFF : ICO_FS;
+      if (!on) root.classList.remove('vpfson');
+    };
+    document.addEventListener('fullscreenchange', onFs);
+    document.addEventListener('webkitfullscreenchange', onFs);
+
+    document.body.append(root);
+    vpOpen = root;
+    if (!noPush) { try { history.pushState({ vp: 1 }, ''); } catch (e) { } }
+    root.scrollTop = 0;
+    return root;
   }
 
   async function videosView() {
@@ -1489,7 +1591,7 @@
         const card = h('div', { class: 'vcard' },
           h('div', { class: 'vthumb' }, v.img ? h('img', { src: v.img, alt: '', loading: 'lazy', on: { error: e => e.target.remove() } }) : null, h('span', { class: 'vplay', text: '▶' })),
           h('div', { class: 'vt2', text: dec(v.t) }), h('div', { class: 'vs', text: v.src }));
-        card.onclick = () => playVideo(v);
+        card.onclick = () => playVideo(v, shown);
         grid.append(card);
       });
     };

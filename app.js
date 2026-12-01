@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 55;
+  const APP_V = 56;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -213,6 +213,7 @@
     if (t === 'people') return peopleView();
     if (t === 'quran') return quranView();
     if (t === 'admin') return adminView();
+    if (t === 'watch') return watchView();
   }
   let reqCount = 0;
   function topBar() {
@@ -257,6 +258,8 @@
     if (!list.length && !glist.length) box.append(h('div', { class: 'empty' }, h('div', { text: '💬', style: 'font-size:3rem' }), h('p', { text: 'لسه معندكش أصحاب. دوس ＋ وابعت طلب صداقة لأي حد من قائمة الناس.' })));
     box.append(h('div', { class: 'row', on: { click: () => show('ai') } }, h('div', { class: 'av aiav', text: '🤖' }),
       h('div', { class: 'sp' }, h('b', { text: 'AI Mido' }), h('div', { class: 'sub', text: 'مساعدك الذكي. اسأله في أي حاجة' }))));
+    box.append(h('div', { class: 'row', on: { click: () => show('watch') } }, h('div', { class: 'av aiav', text: '🍿' }),
+      h('div', { class: 'sp' }, h('b', { text: 'متابعة' }), h('div', { class: 'sub', text: 'قايمة الأفلام والمسلسلات اللي بتتابعها' }))));
     const pins = getPins();
     const all = list.map(c => ({ c, t: c.last_at || '' })).concat(glist.map(g => ({ g, t: g.last_at || '' })))
       .sort((x, y) => { const px = pins.indexOf(x.g ? x.g.id : (x.c.friend_id || x.c.id)) >= 0 ? 1 : 0, py = pins.indexOf(y.g ? y.g.id : (y.c.friend_id || y.c.id)) >= 0 ? 1 : 0; if (px !== py) return py - px; return (y.t > x.t ? 1 : -1); });
@@ -996,6 +999,10 @@
         row('مواقيت الصلاة والأذكار', 'القاهرة · عدّاد الصلاة على النبي', h('span', { text: '‹' }), () => show('faith')),
         row('القرآن الكريم', '١١٤ سورة · مصحف للقراية', h('span', { text: '‹' }), () => show('quran')),
         row('اهتماماتي', (myInterests().length ? myInterests().length + ' اختيار' : 'اختار اللي يهمك'), h('span', { text: '‹' }), () => show('interests', true))
+      ),
+      head('الترفيه'),
+      card(
+        row('متابعة', 'قايمة الأفلام والمسلسلات اللي بتتابعها', h('span', { text: '‹' }), () => show('watch'))
       ),
       head('الإشعارات'),
       card(pushSw
@@ -1738,6 +1745,75 @@
     try { const r = await rpc('chat_is_admin'); _adm = r.ok && (await r.json()) === true; } catch (e) { _adm = false; }
     return _adm;
   }
+  // ---------- watchlist ----------
+  const WSTAT = { want: 'عايز أشوفه', watching: 'بشوفه', done: 'خلصته' };
+  const wlink = u => { const t = String(u || '').trim(); return /^https?:\/\//i.test(t) ? t : ''; };
+  async function watchView() {
+    view.replaceChildren();
+    const body = h('div', { class: 'body' });
+    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('settings') } }), h('h1', { text: 'متابعة' }),
+      h('button', { text: '＋', title: 'ضيف حاجة', on: { click: () => watchEdit(null, draw) } })), body, bottomNav());
+    const chips = h('div', { class: 'chips', style: 'padding:8px 12px;margin:0' });
+    const list = h('div', { style: 'padding:4px 12px 20px' });
+    body.append(chips, list,
+      h('p', { class: 'hint small center', style: 'padding:4px 18px 26px;line-height:1.7', text: 'التطبيق بيحفظ الأسماء بس، واللينك اللي إنت بتحطه بنفسك. مفيش أفلام أو مسلسلات بتتحفظ أو بتتشغّل من هنا.' }));
+    let filter = 'all';
+    const drawChips = () => {
+      chips.textContent = '';
+      const c = (k, t) => h('button', { class: 'chip' + (filter === k ? ' on' : ''), text: t, on: { click: () => { filter = k; draw(); } } });
+      chips.append(c('all', 'الكل'), c('want', 'عايز أشوفه'), c('watching', 'بشوفه'), c('done', 'خلصته'));
+    };
+    async function draw() {
+      drawChips();
+      list.textContent = '';
+      list.append(h('p', { class: 'hint small center', style: 'padding:20px', text: 'بنجيب القايمة...' }));
+      const rows = await jget('/rest/v1/chat_watchlist?select=*&user_id=eq.' + uid() + '&order=id.desc');
+      list.textContent = '';
+      const shown = filter === 'all' ? rows : rows.filter(r => r.status === filter);
+      if (!shown.length) {
+        list.append(h('div', { class: 'empty' }, h('div', { text: '🍿', style: 'font-size:2.6rem' }), h('p', { text: filter === 'all' ? 'القايمة فاضية. دوس ＋ واكتب اسم فيلم أو مسلسل.' : 'مفيش حاجة في الجزء ده.' })));
+        return;
+      }
+      shown.forEach(r => list.append(watchCard(r, draw)));
+    }
+    await draw();
+  }
+  function watchCard(r, reload) {
+    const l = wlink(r.link);
+    const el = h('div', { class: 'wcard' },
+      h('div', { class: 'wtop' }, h('b', { class: 'wt', text: r.title }), h('span', { class: 'wpill ' + r.status, text: WSTAT[r.status] || WSTAT.want })),
+      r.note ? h('div', { class: 'wnote', text: r.note }) : null,
+      l ? h('div', { class: 'wlink' }, h('span', { text: '🔗' }), h('a', { href: l, target: '_blank', rel: 'noopener noreferrer', text: l.replace(/^https?:\/\//i, '').slice(0, 42) })) : null);
+    el.addEventListener('click', e => { if (e.target.tagName !== 'A') watchEdit(r, reload); });
+    return el;
+  }
+  function watchEdit(r, reload) {
+    const tIn = h('input', { class: 'fld', placeholder: 'اسم الفيلم أو المسلسل', maxlength: 120, value: r ? r.title : '' });
+    let st = r ? r.status : 'want';
+    const seg = h('div', { class: 'wseg' });
+    const segDraw = () => { seg.textContent = ''; Object.keys(WSTAT).forEach(k => seg.append(h('button', { class: 'chip' + (st === k ? ' on' : ''), text: WSTAT[k], on: { click: () => { st = k; segDraw(); } } }))); };
+    segDraw();
+    const nIn = h('textarea', { class: 'fld', rows: 2, placeholder: 'ملاحظة (اختياري)', maxlength: 300, style: 'resize:none' });
+    if (r && r.note) nIn.value = r.note;
+    const lIn = h('input', { class: 'fld', placeholder: 'لينك (اختياري) - إنت اللي بتحطه', value: r && r.link ? r.link : '' });
+    const go = h('button', { class: 'btn', text: r ? 'حفظ' : 'ضيف للقايمة' });
+    const s = modal([h('h3', { text: r ? 'تعديل' : 'ضيف حاجة' }), tIn, seg, nIn, lIn, go,
+      r ? h('button', { class: 'btn red', text: 'شيل من القايمة', on: { click: async () => { await api('/rest/v1/chat_watchlist?id=eq.' + r.id, { method: 'DELETE' }); s.remove(); toast('اتشالت'); reload(); } } }) : null,
+      h('button', { class: 'btn sec', text: 'إلغاء', on: { click: () => s.remove() } })], true);
+    go.onclick = async () => {
+      const t = tIn.value.trim();
+      if (!t) return toast('اكتب الاسم');
+      const payload = { title: t, status: st, note: nIn.value.trim() || null, link: wlink(lIn.value) || null };
+      go.disabled = true;
+      const res = r
+        ? await api('/rest/v1/chat_watchlist?id=eq.' + r.id, { method: 'PATCH', body: JSON.stringify(payload) })
+        : await api('/rest/v1/chat_watchlist', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(payload) });
+      go.disabled = false;
+      if (!res.ok) return toast('مقدرناش نحفظ');
+      s.remove(); toast(r ? 'اتحفظ' : 'اتضاف'); reload();
+    };
+  }
+
   async function adminView() {
     const body = h('div', { class: 'body' });
     view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('settings') } }), h('h1', { text: 'الإدارة' })), body, bottomNav());

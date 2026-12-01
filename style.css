@@ -243,3 +243,7 @@ input,textarea{font:inherit;color:inherit}
 .vs{font-size:.7rem;color:var(--mut);padding:0 9px 9px}
 .vframe{width:100%;aspect-ratio:16/9;border:0;border-radius:14px;background:#000;display:block}
 .vt{font-size:.9rem;font-weight:700;margin:10px 0}
+.fbar{display:flex;gap:8px;overflow-x:auto;padding:10px 12px 4px;scrollbar-width:none}
+.fbar::-webkit-scrollbar{display:none}
+.fchip{flex:none;padding:8px 13px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.8rem;cursor:pointer;font-family:inherit;white-space:nowrap}
+.fchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}

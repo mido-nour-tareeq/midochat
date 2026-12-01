@@ -1312,11 +1312,18 @@
     ['comedy', 'كوميديا', '😂'], ['news', 'أخبار عامة', '📰']
   ];
   const FEEDS = [
-    { id: 'y7sport', name: 'اليوم السابع · رياضة', url: 'https://www.youm7.com/rss/SectionRss?SectionID=298', tags: ['football'] },
     { id: 'y7brk', name: 'اليوم السابع · عاجل', url: 'https://www.youm7.com/rss/SectionRss?SectionID=65', tags: ['news', 'religion'] },
     { id: 'y7eg', name: 'اليوم السابع · مصر', url: 'https://www.youm7.com/rss/SectionRss?SectionID=97', tags: ['news'] },
     { id: 'y7ar', name: 'اليوم السابع · عربي', url: 'https://www.youm7.com/rss/SectionRss?SectionID=88', tags: ['news'] },
-    { id: 'bbc', name: 'BBC عربي', url: 'https://feeds.bbci.co.uk/arabic/rss.xml', tags: ['news', 'tech', 'actors', 'singers', 'comedy', 'games'] }
+    { id: 'y7sport', name: 'اليوم السابع · رياضة', url: 'https://www.youm7.com/rss/SectionRss?SectionID=298', tags: ['football'] },
+    { id: 'dostor', name: 'الدستور', url: 'https://www.dostor.org/rss', tags: ['news', 'religion'] },
+    { id: 'elbalad', name: 'صدى البلد', url: 'https://www.elbalad.news/rss.aspx', tags: ['news', 'actors', 'singers'] },
+    { id: 'sky', name: 'سكاي نيوز عربية', url: 'https://www.skynewsarabia.com/rss', tags: ['news'] },
+    { id: 'cnnar', name: 'CNN عربي', url: 'https://arabic.cnn.com/api/v1/rss/rss.xml', tags: ['news', 'tech'] },
+    { id: 'bbc', name: 'BBC عربي', url: 'https://feeds.bbci.co.uk/arabic/rss.xml', tags: ['news', 'tech', 'actors', 'singers', 'comedy', 'games'] },
+    { id: 'f24', name: 'فرانس 24 عربي', url: 'https://www.france24.com/ar/rss', tags: ['news'] },
+    { id: 'dw', name: 'DW عربية', url: 'https://rss.dw.com/rdf/rss-ar-all', tags: ['news', 'tech'] },
+    { id: 'rt', name: 'RT عربي', url: 'https://arabic.rt.com/rss', tags: ['news'] }
   ];
   const myInterests = () => Array.isArray(ME && ME.interests) ? ME.interests : [];
 
@@ -1366,17 +1373,40 @@
     view.append(h('div', { class: 'top' }, h('h1', { text: 'أخبار' }), h('button', { text: '⚙', title: 'اهتماماتي', on: { click: () => show('interests', true) } })), body, bottomNav());
     const sel = myInterests();
     const feeds = sel.length ? FEEDS.filter(f => f.tags.some(t => sel.includes(t))) : FEEDS;
-    if (!feeds.length) feeds.push(FEEDS[0]);
+    const use = feeds.length ? feeds : FEEDS;
+    const fbar = h('div', { class: 'fbar' });
     const list = h('div', { class: 'news' });
-    body.append(list);
+    body.append(fbar, list);
     list.append(h('div', { class: 'hint small center', style: 'padding:20px', text: 'بنجيب الأخبار...' }));
     const all = [];
-    await Promise.all(feeds.map(async f => {
+    await Promise.all(use.map(async f => {
       const items = await feedItems(f);
-      items.forEach(i => all.push(Object.assign({ src: f.name }, i)));
+      items.forEach(i => all.push(Object.assign({ src: f.name, fid: f.id }, i)));
     }));
     all.sort((a, b) => new Date(b.d || 0) - new Date(a.d || 0));
-    list.textContent = '';
+    let only = '';
+    const draw = () => {
+      list.textContent = '';
+      const shown = only ? all.filter(x => x.fid === only) : all;
+      if (!shown.length) { list.append(h('div', { class: 'empty' }, h('div', { text: '\ud83d\udcf0', style: 'font-size:2.6rem' }), h('p', { text: '\u0645\u0641\u064a\u0634 \u0623\u062e\u0628\u0627\u0631 \u0645\u0646 \u0627\u0644\u0645\u0635\u062f\u0631 \u062f\u0647 \u062f\u0644\u0648\u0642\u062a\u064a.' }))); return; }
+      shown.slice(0, 60).forEach(it => {
+        const card = h('div', { class: 'ncard' },
+          it.img ? h('img', { class: 'nimg', src: it.img, alt: '', loading: 'lazy', on: { error: e => e.target.remove() } }) : null,
+          h('div', { class: 'ntxt' }, h('div', { class: 'nt', text: it.t }),
+            h('div', { class: 'ns' }, h('span', { text: it.src }), h('span', { text: it.d ? listTime(it.d) : '' }))));
+        card.onclick = () => window.open(it.l, '_blank');
+        list.append(card);
+      });
+      list.append(h('p', { class: 'hint small center', style: 'padding:16px 12px 90px', text: '\u0627\u0644\u0639\u0646\u0627\u0648\u064a\u0646 \u0645\u0646 \u0645\u0635\u0627\u062f\u0631\u0647\u0627\u060c \u0648\u0627\u0644\u0636\u063a\u0637 \u0628\u064a\u0641\u062a\u062d \u0627\u0644\u062e\u0628\u0631 \u0639\u0644\u0649 \u0645\u0648\u0642\u0639 \u0627\u0644\u0645\u0635\u062f\u0631.' }));
+    };
+    const chip = (id, label) => {
+      const c = h('button', { class: 'fchip' + (only === id ? ' on' : ''), text: label });
+      c.onclick = () => { only = id; fbar.querySelectorAll('.fchip').forEach(x => x.classList.remove('on')); c.classList.add('on'); draw(); };
+      return c;
+    };
+    fbar.append(chip('', '\u0643\u0644 \u0627\u0644\u0645\u0635\u0627\u062f\u0631'));
+    use.forEach(f => fbar.append(chip(f.id, f.name)));
+    draw();
     if (!all.length) { list.append(h('div', { class: 'empty' }, h('div', { text: '📰', style: 'font-size:2.6rem' }), h('p', { text: 'مفيش أخبار دلوقتي. جرّب تاني بعد شوية.' }))); return; }
     all.slice(0, 60).forEach(it => {
       const card = h('div', { class: 'ncard' },

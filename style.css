@@ -321,3 +321,19 @@ input,textarea{font:inherit;color:inherit}
 .wa-comp .ic{color:#54656f}
 .wa-comp .send{background:#00a884!important;color:#fff!important}
 .wa-comp .recbar{background:#ffffff;color:#e53935;border:0}
+
+/* ---------- quran ---------- */
+.qnum{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font-size:.8rem;font-weight:700;flex:none}
+.qbody{padding-bottom:30px}
+.qread{padding:8px 16px 20px}
+.qbism{text-align:center;font-size:1.15rem;margin:14px 0 20px;opacity:.9}
+.qayah{padding:12px 0;border-bottom:1px solid var(--line)}
+.qtxt{font-size:1.35rem;line-height:2.15;text-align:right;font-family:"Traditional Arabic","Amiri",system-ui,serif}
+.qnum2{text-align:center;color:var(--mut);font-size:.85rem;margin-top:8px}
+.qnav{display:flex;gap:10px;padding:10px 16px 30px}
+.qnav .btn{margin-top:0}
+/* ---------- admin ---------- */
+.agrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
+.astat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center}
+.astat b{display:block;font-size:1.25rem}
+.astat span{font-size:.72rem;color:var(--mut)}

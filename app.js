@@ -161,6 +161,7 @@
     if (t === 'chats' || t === 'req') return mainView();
     if (t === 'add') return addView(arg);
     if (t === 'settings') return settingsView();
+    if (t === 'faith') return faithView();
     if (t === 'chat') return chatView(arg);
     if (t === 'ai') return aiView();
     if (t === 'group') return chatView(Object.assign({ is_group: true }, arg));
@@ -893,6 +894,10 @@
         row('المحظورين', bs.length ? bs.length + ' محظور' : 'مفيش حد محظور', h('span', { text: '‹' }), () => blockedSheet()),
         row('الخصوصية والقواعد', null, h('span', { text: '‹' }), () => window.open('privacy.html', '_blank'))
       ),
+      head('الذكر والصلاة'),
+      card(
+        row('مواقيت الصلاة والأذكار', 'القاهرة · عدّاد الصلاة على النبي', h('span', { text: '‹' }), () => show('faith'))
+      ),
       head('الإشعارات'),
       card(pushSw
         ? row('إشعارات الرسايل', 'تنبيه لما تيجي رسالة جديدة', pushSw)
@@ -1110,6 +1115,138 @@
         }
       } catch (e) { }
     }
+  }
+
+
+  // ---------- faith: prayer times, salawat counter, adhkar ----------
+  const SAL_KEY = 'mc_salawat';
+  const ADH_PROG = 'mc_adh_prog';
+  const PR_KEY = 'mc_prayer';
+  const PRAYERS = [['Fajr', 'الفجر'], ['Sunrise', 'الشروق'], ['Dhuhr', 'الظهر'], ['Asr', 'العصر'], ['Maghrib', 'المغرب'], ['Isha', 'العشاء']];
+
+  function salGet() {
+    try {
+      const d = JSON.parse(localStorage.getItem(SAL_KEY) || '{}');
+      const today = new Date().toDateString();
+      if (d.day !== today) d.today = 0;
+      return { day: today, today: d.today || 0, total: d.total || 0 };
+    } catch (e) { return { day: new Date().toDateString(), today: 0, total: 0 }; }
+  }
+  function salSet(v) { try { localStorage.setItem(SAL_KEY, JSON.stringify(v)); } catch (e) { } }
+
+  async function prayerTimes() {
+    const today = new Date().toDateString();
+    try {
+      const c = JSON.parse(localStorage.getItem(PR_KEY) || 'null');
+      if (c && c.day === today && c.timings) return c;
+    } catch (e) { }
+    try {
+      const r = await fetch('https://api.aladhan.com/v1/timingsByCity?city=Cairo&country=Egypt&method=5');
+      const j = await r.json();
+      const out = { day: today, timings: j.data.timings, hijri: j.data.date.hijri };
+      try { localStorage.setItem(PR_KEY, JSON.stringify(out)); } catch (e) { }
+      return out;
+    } catch (e) { return null; }
+  }
+
+  function nextPrayer(timings) {
+    const now = new Date(); let best = null;
+    for (const [k, label] of PRAYERS) {
+      if (k === 'Sunrise') continue;
+      const parts = String(timings[k] || '0:0').split(':').map(Number);
+      const d = new Date(now); d.setHours(parts[0], parts[1], 0, 0);
+      if (d > now) { best = { label: label, at: d }; break; }
+    }
+    if (!best) {
+      const parts = String(timings.Fajr || '0:0').split(':').map(Number);
+      const d = new Date(now); d.setDate(d.getDate() + 1); d.setHours(parts[0], parts[1], 0, 0);
+      best = { label: 'الفجر', at: d };
+    }
+    return best;
+  }
+
+  async function faithView() {
+    const body = h('div', { class: 'body' });
+    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('settings') } }), h('h1', { text: 'الذكر والصلاة' })), body, bottomNav());
+
+    let sal = salGet();
+    const salToday = h('div', { class: 'sal-num', text: sal.today });
+    const salTotal = h('div', { class: 'sal-total', text: 'المجموع: ' + sal.total });
+    const bigBtn = h('button', { class: 'sal-btn', text: 'ﷺ' });
+    const salCard = h('div', { class: 'set-card pad16' },
+      h('div', { class: 'sal-t', text: 'اللهم صل على سيدنا محمد' }),
+      bigBtn, salToday, salTotal,
+      h('div', { class: 'center' }, h('button', {
+        class: 'mini sec', text: 'تصفير عدّاد اليوم', on: { click: () => { sal = salGet(); sal.today = 0; salSet(sal); salToday.textContent = '0'; toast('اتصفّر'); } }
+      })));
+    bigBtn.onclick = () => {
+      sal = salGet(); sal.today++; sal.total++; salSet(sal);
+      salToday.textContent = sal.today; salTotal.textContent = 'المجموع: ' + sal.total;
+      bigBtn.classList.remove('pop'); void bigBtn.offsetWidth; bigBtn.classList.add('pop');
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) { }
+    };
+
+    const prCard = h('div', { class: 'set-card pad16' }, h('div', { class: 'hint small', text: 'بنجيب المواقيت...' }));
+    body.append(h('div', { class: 'set-head', text: 'مواقيت الصلاة · القاهرة' }), prCard,
+      h('div', { class: 'set-head', text: 'الصلاة على النبي' }), salCard);
+
+    prayerTimes().then(p => {
+      prCard.textContent = '';
+      if (!p) { prCard.append(h('div', { class: 'hint small', text: 'مقدرناش نجيب المواقيت. اتأكد من النت وجرب تاني.' })); return; }
+      const t = p.timings;
+      prCard.append(h('div', { class: 'pr-grid' }, PRAYERS.map(pair => h('div', { class: 'pr-cell' + (pair[0] === 'Sunrise' ? ' dim' : '') },
+        h('div', { class: 'pr-l', text: pair[1] }), h('div', { class: 'pr-v', text: t[pair[0]] || '—' })))));
+      const np = nextPrayer(t);
+      const left = Math.max(0, np.at - new Date());
+      const mins = Math.floor(left / 60000), hrs = Math.floor(mins / 60);
+      const txt = hrs ? hrs + ' ساعة و' + (mins % 60) + ' دقيقة' : mins + ' دقيقة';
+      prCard.append(h('div', { class: 'pr-next', text: 'الصلاة الجاية: ' + np.label + ' · فاضل ' + txt }));
+      if (p.hijri) prCard.append(h('div', { class: 'hint small center', text: p.hijri.day + ' ' + p.hijri.month.ar + ' ' + p.hijri.year + ' هـ' }));
+    });
+
+    const adhCard = h('div', { class: 'set-card' });
+    body.append(h('div', { class: 'set-head', text: 'الأذكار' }), adhCard);
+    let data = null;
+    try { const r = await fetch('adhkar.json'); data = await r.json(); } catch (e) { }
+    if (!data) adhCard.append(h('div', { class: 'pad16 hint small', text: 'مقدرناش نحمّل الأذكار' }));
+    else Object.keys(data).forEach(k => {
+      adhCard.append(h('div', {
+        class: 'set-row tap', on: {
+          click: () => adhkarSheet(k, data[k])
+        }
+      },
+        h('div', { class: 'set-txt' }, h('div', { class: 't', text: k }), h('div', { class: 's', text: data[k].length + ' ذكر' })),
+        h('div', { class: 'set-right' }, h('span', { text: '‹' }))));
+    });
+    body.append(h('p', { class: 'hint small center', style: 'padding:14px 16px 90px', text: 'الأذكار من حصن المسلم (hisnmuslim.com) · المواقيت من Aladhan بالطريقة المصرية' }));
+  }
+
+  function adhkarSheet(title, items) {
+    let prog = {};
+    try { prog = JSON.parse(localStorage.getItem(ADH_PROG) || '{}'); } catch (e) { }
+    const day = new Date().toDateString();
+    if (prog.day !== day) prog = { day: day, done: {} };
+    const list = h('div');
+    const save = () => { try { localStorage.setItem(ADH_PROG, JSON.stringify(prog)); } catch (e) { } };
+    items.forEach((it, i) => {
+      const rep = Math.max(1, Number(it.r) || 1);
+      let left = rep - (prog.done[title + ':' + i] || 0);
+      const cnt = h('div', { class: 'adh-cnt', text: left > 0 ? String(left) : '✓' });
+      const cardEl = h('div', { class: 'adh' + (left <= 0 ? ' done' : '') },
+        h('div', { class: 'adh-t', text: it.t }),
+        h('div', { class: 'adh-b' }, cnt, h('span', { class: 'hint small', text: rep > 1 ? 'يتقال ' + rep + ' مرات' : '' })));
+      cardEl.onclick = () => {
+        if (left <= 0) return;
+        left--; prog.done[title + ':' + i] = rep - left; save();
+        cnt.textContent = left > 0 ? String(left) : '✓';
+        if (left === 0) cardEl.classList.add('done');
+      };
+      list.append(cardEl);
+    });
+    const s = modal([h('h3', { text: title }),
+      h('p', { class: 'hint small', text: 'اضغط على الذكر كل ما تقوله، والعدّاد بينقص لوحده.' }), list,
+      h('button', { class: 'btn sec', text: 'تصفير العدّادات', on: { click: () => { prog.done = {}; save(); s.remove(); adhkarSheet(title, items); } } }),
+      h('button', { class: 'btn', text: 'إغلاق', on: { click: () => s.remove() } })], true);
   }
 
   // ---------- start ----------

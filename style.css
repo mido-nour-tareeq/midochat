@@ -192,3 +192,23 @@ input,textarea{font:inherit;color:inherit}
 .call-b.end{background:#e33b3b}
 .call-b.acc{background:#25a35a}
 .call-b.off{background:#5a5a5a}
+
+/* faith screen */
+.pad16{padding:14px 16px}
+.sal-t{text-align:center;font-weight:700;margin-bottom:12px;font-size:1rem}
+.sal-btn{display:block;margin:0 auto;width:96px;height:96px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);font-size:1.9rem;cursor:pointer;transition:transform .12s}
+.sal-btn.pop{animation:salpop .3s}
+@keyframes salpop{0%{transform:scale(.9)}55%{transform:scale(1.09)}100%{transform:scale(1)}}
+.sal-num{text-align:center;font-size:2rem;font-weight:800;margin-top:12px;font-variant-numeric:tabular-nums}
+.sal-total{text-align:center;color:var(--mut);font-size:.82rem;margin:2px 0 12px}
+.pr-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.pr-cell{background:var(--fld);border:1px solid var(--line);border-radius:12px;padding:9px 6px;text-align:center}
+.pr-cell.dim{opacity:.6}
+.pr-l{color:var(--mut);font-size:.76rem}
+.pr-v{font-weight:800;font-size:1.02rem;margin-top:3px;font-variant-numeric:tabular-nums}
+.pr-next{margin-top:12px;text-align:center;font-weight:700;font-size:.92rem}
+.adh{background:var(--fld);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;cursor:pointer}
+.adh.done{opacity:.5}
+.adh-t{font-size:.95rem;line-height:1.95;white-space:pre-wrap}
+.adh-b{display:flex;align-items:center;gap:8px;margin-top:8px}
+.adh-cnt{min-width:30px;height:30px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:.85rem}

@@ -175,3 +175,20 @@ input,textarea{font:inherit;color:inherit}
 .sw i{position:absolute;top:2px;right:2px;width:21px;height:21px;border-radius:50%;background:var(--mut);transition:transform .15s,background .15s}
 .sw.on{background:var(--ink);border-color:var(--ink)}
 .sw.on i{transform:translateX(-19px);background:var(--bg)}
+
+/* calls */
+.callfull{position:fixed;inset:0;z-index:60;background:#0a0a0a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px}
+.callfull .call-av{width:110px;height:110px;border-radius:50%;object-fit:cover;background:#1a1a1a}
+.callfull .call-name{font-size:1.3rem;font-weight:800;text-align:center}
+.callfull .call-status{color:#bbb;font-size:.95rem}
+.callfull .call-remote{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;display:none}
+.callfull .call-local{position:absolute;top:14px;left:14px;width:96px;height:130px;border-radius:14px;object-fit:cover;background:#111;display:none;z-index:2}
+.callfull.vid .call-remote,.callfull.vid .call-local{display:block}
+.callfull.vid.live .call-av{display:none}
+.callfull.vid .call-name{position:relative;z-index:2;margin-top:auto;text-shadow:0 1px 6px #000}
+.callfull.vid .call-status{position:relative;z-index:2;text-shadow:0 1px 6px #000}
+.call-btns{display:flex;gap:16px;margin-top:18px;position:relative;z-index:3}
+.call-b{width:58px;height:58px;border-radius:50%;border:0;background:#232323;color:#fff;font-size:1.35rem;display:grid;place-items:center;cursor:pointer}
+.call-b.end{background:#e33b3b}
+.call-b.acc{background:#25a35a}
+.call-b.off{background:#5a5a5a}

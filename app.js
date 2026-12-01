@@ -148,6 +148,7 @@
     sessionStorage.removeItem('mc_add');
     if (m) history.replaceState(null, '', location.pathname);
     if (pend) show('add', pend); else show('chats');
+    startCallWatch();
   }
   const hideSplash = () => $('splash').classList.add('out');
 
@@ -303,7 +304,10 @@
     const comp = h('div', { class: 'comp', style: 'flex-direction:column;align-items:stretch' }, stkPanel, h('div', { style: 'display:flex;align-items:flex-end;gap:6px' }, box, sendBtn), fileIn);
     const tsub = h('div', { class: 'hint small', style: 'height:1em;font-size:.75rem' });
     const menuBtn = h('button', { text: '⋮', on: { click: () => G ? menu([['أعضاء المجموعة', showMembers], ['إضافة أعضاء', addMembers], ['تغيير الخلفية', () => wallPicker()], ['مغادرة المجموعة', () => menu2('تغادر المجموعة؟', 'مش هتقدر تشوف رسايلها تاني.', 'مغادرة', async () => { await rpc('chat_group_leave', { gid }); show('chats'); }), true]]) : menu([['تغيير الخلفية', () => wallPicker()], ['حظر ' + fname, () => blockUser(cur, fname), true], ['إبلاغ عن ' + fname, () => reportUser(cur, fname), true], ['حذف الصداقة', () => unfriend(cur), true]]) } });
-    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('chats') } }), (G ? h('div', { class: 'av aiav', text: '👥' }) : avatar(fav, '')), h('div', { style: 'flex:1;min-width:0' }, h('h1', { text: fname, style: 'font-size:1.05rem' }), tsub), menuBtn), wrap, comp);
+    const callBtns = G ? null : h('div', { style: 'display:flex;gap:0' },
+      h('button', { text: '📞', title: 'مكالمة صوتية', on: { click: () => startCall(cur, 'voice', fname, fav) } }),
+      h('button', { text: '🎥', title: 'مكالمة فيديو', on: { click: () => startCall(cur, 'video', fname, fav) } }));
+    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('chats') } }), (G ? h('div', { class: 'av aiav', text: '👥' }) : avatar(fav, '')), h('div', { style: 'flex:1;min-width:0' }, h('h1', { text: fname, style: 'font-size:1.05rem' }), tsub), callBtns, menuBtn), wrap, comp);
     wallApply(wrap);
     view.querySelector('.top .av').style.cssText = 'width:38px;height:38px';
     const upd = () => { sendBtn.textContent = ta.value.trim() ? '➤' : '🎤'; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; };
@@ -923,6 +927,189 @@
       const r = await rpc('chat_delete_account');
       if (r.ok) { save(null); location.hash = ''; location.reload(); } else { s.remove(); toast('حصلت مشكلة، جرّب تاني'); }
     };
+  }
+
+
+  // ---------- calls (WebRTC, free STUN, polling signaling) ----------
+  const CALL_ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
+  let callS = null, callWatchT = null, ringCtx = null, ringT = null;
+
+  function ringStart() {
+    try {
+      ringCtx = ringCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const beep = () => {
+        if (!ringCtx) return;
+        const o = ringCtx.createOscillator(), g = ringCtx.createGain();
+        o.frequency.value = 660; g.gain.value = 0.07; o.type = 'sine';
+        o.connect(g); g.connect(ringCtx.destination); o.start();
+        setTimeout(() => { try { o.stop(); o.disconnect(); } catch (e) { } }, 340);
+      };
+      beep(); ringT = setInterval(beep, 1500);
+    } catch (e) { }
+  }
+  function ringStop() { if (ringT) { clearInterval(ringT); ringT = null; } if (ringCtx) { try { ringCtx.close(); } catch (e) { } ringCtx = null; } }
+
+  function startCallWatch() {
+    if (callWatchT) return;
+    callWatchT = setInterval(async () => {
+      if (callS || !ME || document.hidden) return;
+      try {
+        const r = await rpc('chat_call_incoming'); if (!r.ok) return;
+        const l = await r.json(); if (!l.length) return;
+        const c = l[0];
+        openCall(c.id, c.kind, 'in', { name: c.cname || 'حد', avatar: c.cavatar });
+      } catch (e) { }
+    }, 4000);
+  }
+
+  async function startCall(callee, kind, name, av) {
+    if (callS) return toast('في مكالمة شغالة');
+    let id = null;
+    try {
+      const r = await rpc('chat_call_start', { p_callee: callee, p_kind: kind });
+      if (!r.ok) { const t = await r.text(); return toast(/blocked/.test(t) ? 'مش ممكن تكلم الشخص ده' : 'مش قادر أبدأ المكالمة'); }
+      id = await r.json();
+    } catch (e) { return toast('مش قادر أبدأ المكالمة'); }
+    openCall(id, kind, 'out', { name: name, avatar: av });
+  }
+
+  function openCall(id, kind, dir, who) {
+    if (callS) return;
+    const st = { id: id, kind: kind, dir: dir, pc: null, local: null, sigAfter: 0, queue: [], sigT: null, stateT: null, timer: null, t0: 0, ringingAt: Date.now() };
+    callS = st;
+    const remoteEl = h('video', { class: 'call-remote', autoplay: true, playsinline: true });
+    const localEl = h('video', { class: 'call-local', autoplay: true, playsinline: true, muted: true });
+    const avEl = avatar(who && who.avatar, 'call-av');
+    const nameEl = h('div', { class: 'call-name', text: (who && who.name) || 'مكالمة' });
+    const stEl = h('div', { class: 'call-status', text: dir === 'in' ? (kind === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة') : 'بيرن...' });
+    const bMute = h('button', { class: 'call-b', text: '🎙' });
+    const bCam = h('button', { class: 'call-b', text: '🎥' });
+    const bEnd = h('button', { class: 'call-b end', text: '📵' });
+    const bAcc = h('button', { class: 'call-b acc', text: '📞' });
+    const bDec = h('button', { class: 'call-b end', text: '✕' });
+    const btns = h('div', { class: 'call-btns' }, dir === 'in' ? [bDec, bAcc] : [bMute, bCam, bEnd]);
+    const root = h('div', { class: 'callfull' + (kind === 'video' ? ' vid' : '') }, remoteEl, localEl, avEl, nameEl, stEl, btns);
+    document.body.append(root);
+    st.root = root; st.remoteEl = remoteEl; st.localEl = localEl; st.statusEl = stEl; st.avEl = avEl;
+
+    const finish = async (msg, notify) => {
+      if (!callS || callS !== st) return;
+      callS = null;
+      ringStop();
+      if (st.sigT) clearInterval(st.sigT);
+      if (st.stateT) clearInterval(st.stateT);
+      if (st.timer) clearInterval(st.timer);
+      if (st.pc) { try { st.pc.close(); } catch (e) { } }
+      if (st.local) st.local.getTracks().forEach(t => t.stop());
+      root.remove();
+      if (notify) { try { await rpc('chat_call_state', { p_id: id, p_state: notify }); } catch (e) { } }
+      if (msg) toast(msg);
+    };
+    st.finish = finish;
+
+    bEnd.onclick = () => finish('قفلت المكالمة', 'ended');
+    bDec.onclick = () => finish('رفضت المكالمة', 'declined');
+    bAcc.onclick = async () => {
+      bAcc.disabled = true;
+      const r = await rpc('chat_call_state', { p_id: id, p_state: 'accepted' });
+      if (!r.ok) return finish('المكالمة خلصت', null);
+      ringStop();
+      stEl.textContent = 'بيتوصل...';
+      btns.textContent = ''; btns.append(bMute, bCam, bEnd);
+      callSetup(st, false);
+    };
+    bMute.onclick = () => {
+      if (!st.local) return;
+      st.muted = !st.muted;
+      st.local.getAudioTracks().forEach(t => t.enabled = !st.muted);
+      bMute.classList.toggle('off', st.muted);
+    };
+    bCam.onclick = () => {
+      if (!st.local) return;
+      const v = st.local.getVideoTracks()[0]; if (!v) return toast('مفيش كاميرا');
+      st.camOff = !st.camOff; v.enabled = !st.camOff;
+      bCam.classList.toggle('off', st.camOff);
+      localEl.style.opacity = st.camOff ? '0' : '1';
+    };
+
+    if (dir === 'in') ringStart();
+    st.stateT = setInterval(async () => {
+      if (!callS || callS !== st) return;
+      let c = null;
+      try { const r = await rpc('chat_call_get', { p_id: id }); if (!r.ok) return; const l = await r.json(); c = l[0]; } catch (e) { return; }
+      if (!c) return finish('المكالمة خلصت', null);
+      if (dir === 'out') {
+        if (c.state === 'accepted') { stEl.textContent = 'بيتوصل...'; callSetup(st, true); clearInterval(st.stateT); st.stateT = null; }
+        else if (c.state === 'declined') finish('محدش رد', null);
+        else if (c.state === 'ended' || c.state === 'missed') finish('المكالمة خلصت', null);
+        else if (Date.now() - st.ringingAt > 45000) finish('محدش رد', 'missed');
+      } else {
+        if (c.state === 'ended' || c.state === 'missed') finish('المكالمة خلصت', null);
+        else if (c.state === 'declined') finish(null, null);
+      }
+    }, 1500);
+  }
+
+  async function callSetup(st, isCaller) {
+    let stream = null;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: st.kind === 'video' });
+    } catch (e) {
+      try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); toast('الكاميرا مش متاحة، صوت بس'); }
+      catch (e2) { return st.finish('محتاجين إذن الميكروفون (والكاميرا للفيديو)', 'failed'); }
+    }
+    if (!callS || callS !== st) { stream.getTracks().forEach(t => t.stop()); return; }
+    st.local = stream;
+    st.localEl.srcObject = stream; st.localEl.play().catch(() => { });
+    const pc = new RTCPeerConnection(CALL_ICE);
+    st.pc = pc;
+    stream.getTracks().forEach(t => pc.addTrack(t, stream));
+    pc.onicecandidate = e => { if (e.candidate) rpc('chat_call_signal', { p_id: st.id, p_kind: 'ice', p_payload: e.candidate.toJSON() }).catch(() => { }); };
+    pc.ontrack = e => { st.remoteEl.srcObject = e.streams[0]; st.remoteEl.play().catch(() => { }); st.root.classList.add('live'); };
+    pc.onconnectionstatechange = () => {
+      const s = pc.connectionState;
+      if (s === 'connected') {
+        st.statusEl.textContent = 'متصل';
+        if (!st.t0) {
+          st.t0 = Date.now();
+          st.timer = setInterval(() => {
+            const d = Math.floor((Date.now() - st.t0) / 1000);
+            st.statusEl.textContent = 'متصل · ' + Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0');
+          }, 1000);
+        }
+      } else if (s === 'failed') { st.statusEl.textContent = 'الاتصال فشل (شبكة صعبة)'; }
+      else if (s === 'disconnected') { st.statusEl.textContent = 'الاتصال ضعيف...'; }
+    };
+    st.sigT = setInterval(() => callPump(st), 900);
+    if (isCaller) {
+      try {
+        const off = await pc.createOffer(); await pc.setLocalDescription(off);
+        await rpc('chat_call_signal', { p_id: st.id, p_kind: 'offer', p_payload: off });
+      } catch (e) { st.finish('مش قادر أجهز المكالمة', 'failed'); }
+    }
+  }
+
+  async function callPump(st) {
+    if (!st.pc) return;
+    let l = [];
+    try { const r = await rpc('chat_call_signals_get', { p_id: st.id, p_after: st.sigAfter }); if (!r.ok) return; l = await r.json(); } catch (e) { return; }
+    for (const s of l) {
+      st.sigAfter = s.id;
+      try {
+        if (s.kind === 'offer') {
+          await st.pc.setRemoteDescription(new RTCSessionDescription(s.payload));
+          for (const c of st.queue.splice(0)) { try { await st.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) { } }
+          const ans = await st.pc.createAnswer(); await st.pc.setLocalDescription(ans);
+          await rpc('chat_call_signal', { p_id: st.id, p_kind: 'answer', p_payload: ans });
+        } else if (s.kind === 'answer') {
+          await st.pc.setRemoteDescription(new RTCSessionDescription(s.payload));
+          for (const c of st.queue.splice(0)) { try { await st.pc.addIceCandidate(new RTCIceCandidate(c)); } catch (e) { } }
+        } else if (s.kind === 'ice') {
+          if (st.pc.remoteDescription && st.pc.remoteDescription.type) await st.pc.addIceCandidate(new RTCIceCandidate(s.payload));
+          else st.queue.push(s.payload);
+        }
+      } catch (e) { }
+    }
   }
 
   // ---------- start ----------

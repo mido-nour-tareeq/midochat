@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 59;
+  const APP_V = 60;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -261,7 +261,7 @@
     box.append(h('div', { class: 'row', on: { click: () => show('ai') } }, h('div', { class: 'av aiav', text: '🤖' }),
       h('div', { class: 'sp' }, h('b', { text: 'AI Mido' }), h('div', { class: 'sub', text: 'مساعدك الذكي. اسأله في أي حاجة' }))));
     box.append(h('div', { class: 'row', on: { click: () => show('watch') } }, h('div', { class: 'av aiav', text: '🍿' }),
-      h('div', { class: 'sp' }, h('b', { text: 'متابعة' }), h('div', { class: 'sub', text: 'قايمة الأفلام والمسلسلات اللي بتتابعها' }))));
+      h('div', { class: 'sp' }, h('b', { text: 'متابعة' }), h('div', { class: 'sub', text: 'قايمة المسلسلات المصرية اللي بتتابعها' }))));
     const pins = getPins();
     const all = list.map(c => ({ c, t: c.last_at || '' })).concat(glist.map(g => ({ g, t: g.last_at || '' })))
       .sort((x, y) => { const px = pins.indexOf(x.g ? x.g.id : (x.c.friend_id || x.c.id)) >= 0 ? 1 : 0, py = pins.indexOf(y.g ? y.g.id : (y.c.friend_id || y.c.id)) >= 0 ? 1 : 0; if (px !== py) return py - px; return (y.t > x.t ? 1 : -1); });
@@ -1804,7 +1804,7 @@
     const chips = h('div', { class: 'chips', style: 'padding:8px 12px;margin:0' });
     const list = h('div', { style: 'padding:4px 12px 20px' });
     body.append(chips, list,
-      h('p', { class: 'hint small center', style: 'padding:4px 18px 26px;line-height:1.7', text: 'التطبيق بيحفظ الأسماء بس، واللينك اللي إنت بتحطه بنفسك. مفيش أفلام أو مسلسلات بتتحفظ أو بتتشغّل من هنا.' }));
+      h('p', { class: 'hint small center', style: 'padding:4px 18px 26px;line-height:1.7', text: 'قايمة مسلسلات مصرية بأسمائها الرسمية. التطبيق بيحفظ الأسماء واللينك اللي إنت بتحطه بنفسك، ومفيش أي حلقة بتتحفظ أو بتتشغّل من هنا.' }));
     let filter = 'all';
     const drawChips = () => {
       chips.textContent = '';
@@ -1819,7 +1819,7 @@
       list.textContent = '';
       const shown = filter === 'all' ? rows : rows.filter(r => r.status === filter);
       if (!shown.length) {
-        list.append(h('div', { class: 'empty' }, h('div', { text: '🍿', style: 'font-size:2.6rem' }), h('p', { text: filter === 'all' ? 'القايمة فاضية. دوس ＋ واكتب اسم فيلم أو مسلسل.' : 'مفيش حاجة في الجزء ده.' })));
+        list.append(h('div', { class: 'empty' }, h('div', { text: '🍿', style: 'font-size:2.6rem' }), h('p', { text: filter === 'all' ? 'القايمة فاضية. دوس ＋ واكتب اسم مسلسل مصري.' : 'مفيش حاجة في الجزء ده.' })));
         return;
       }
       shown.forEach(r => list.append(watchCard(r, draw)));
@@ -1836,7 +1836,7 @@
     return el;
   }
   function watchEdit(r, reload) {
-    const tIn = h('input', { class: 'fld', placeholder: 'اسم الفيلم أو المسلسل', maxlength: 120, value: r ? r.title : '' });
+    const tIn = h('input', { class: 'fld', placeholder: 'اسم المسلسل المصري', maxlength: 120, value: r ? r.title : '' });
     let st = r ? r.status : 'want';
     const seg = h('div', { class: 'wseg' });
     const segDraw = () => { seg.textContent = ''; Object.keys(WSTAT).forEach(k => seg.append(h('button', { class: 'chip' + (st === k ? ' on' : ''), text: WSTAT[k], on: { click: () => { st = k; segDraw(); } } }))); };

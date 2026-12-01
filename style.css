@@ -295,3 +295,6 @@ input,textarea{font:inherit;color:inherit}
 .comp .ic{width:34px;height:34px;display:grid;place-items:center;border-radius:50%;font-size:1.1rem;color:var(--mut);padding:0}
 .comp .send{width:48px;height:48px;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 .bub .stk{width:140px}
+.bub.first{margin-top:8px}
+.bub.first.me{border-start-end-radius:16px}
+.bub.first.them{border-start-start-radius:16px}

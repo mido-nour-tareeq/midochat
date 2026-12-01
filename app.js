@@ -1426,25 +1426,35 @@
 
   // ---------- videos (official YouTube embeds) ----------
   const VFEEDS = [
-    { id: 'ahly', name: 'النادي الأهلي', ch: 'UCA86pBGxVPZGrTeTecOtjew', tags: ['football'] },
-    { id: 'zamalek', name: 'الزمالك', ch: 'UC0zCM7UBPakpaVVnZVCntrQ', tags: ['football'] },
-    { id: 'zamalektv', name: 'قناة الزمالك', ch: 'UCeFU0ebL1MK2KlBFniRs6Iw', tags: ['football'] },
-    { id: 'dakika90', name: 'الدقيقة 90', ch: 'UCmcCm9dfcWu5sUM9trO0LOA', tags: ['football'] },
-    { id: 'plus90', name: 'Plus 90', ch: 'UCvqo1ENOE9nj218D7u1EoIA', tags: ['football'] },
-    { id: 'realmadrid', name: 'Real Madrid', ch: 'UCWV3obpZVGgJ3j9FVhEjF2Q', tags: ['football'] },
-    { id: 'minanader', name: 'مينا نادر', ch: 'UCfnmeEVx3CyWbUvSJLztQ7g', tags: ['comedy', 'actors'] },
+    { id: 'ahly', name: 'النادي الأهلي', ch: 'UCA86pBGxVPZGrTeTecOtjew', tags: ['ahly'] },
+    { id: 'ahlytv', name: 'Al AHLY TV', ch: 'UCmeqakSoEdmxEtTnCFSbunw', tags: ['ahly'] },
+    { id: 'ahlyly', name: 'قناة الأهلي', ch: 'UC5RTF6PzcaVE62xW4fbQ6Iw', tags: ['ahly'] },
+    { id: 'zamalek', name: 'الزمالك', ch: 'UC0zCM7UBPakpaVVnZVCntrQ', tags: ['zamalek'] },
+    { id: 'zamalektv', name: 'قناة الزمالك', ch: 'UCeFU0ebL1MK2KlBFniRs6Iw', tags: ['zamalek'] },
+    { id: 'dakika90', name: 'الدقيقة 90', ch: 'UCmcCm9dfcWu5sUM9trO0LOA', tags: ['egypt'] },
+    { id: 'plus90', name: 'Plus 90', ch: 'UCvqo1ENOE9nj218D7u1EoIA', tags: ['egypt'] },
+    { id: 'onsport', name: 'ON Sport', ch: 'UCo2TvjBHS1BtyIkeGGTMe6w', tags: ['egypt'] },
+    { id: 'epl', name: 'Premier League', ch: 'UCG5qGWdu8nIRZqJ_GgDwQ-w', tags: ['epl'] },
+    { id: 'skypl', name: 'Sky Sports Premier League', ch: 'UCNAf1k0yIjyGu3k9BwAg3lg', tags: ['epl'] },
+    { id: 'realmadrid', name: 'Real Madrid', ch: 'UCWV3obpZVGgJ3j9FVhEjF2Q', tags: ['epl'] },
+    { id: 'masra7', name: 'مسرح مصر', ch: 'UCAKswwzFACIfgfxfGquOGvA', tags: ['comedy'] },
+    { id: 'amrwahba', name: 'عمرو وهبه', ch: 'UCFnC3eInPc5tNkY2MDhmgAA', tags: ['comedy'] },
+    { id: 'ideology', name: 'Ideology Productions', ch: 'UCzSn0TJ5JNeYXeKuW9zmX_Q', tags: ['comedy'] },
+    { id: 'kmedia', name: 'Kmedia Production', ch: 'UCF88Atx-tqGKJVHRLm7ZZ3g', tags: ['comedy'] },
+    { id: 'henedy', name: 'محمد هنيدي', ch: 'UCYAXgBkhnPIXvKDwpVf9-NA', tags: ['comedy'] },
+    { id: 'tvplus', name: 'TV Plus Drama', ch: 'UCuDiYllwdZFcjqGD1bkm1kw', tags: ['comedy'] },
     { id: 'gdev', name: 'Google Developers', ch: 'UC_x5XG1OV2P6uZZ5FSM9Ttw', tags: ['tech'] }
   ];
-  const VCATS = [['', 'الكل'], ['football', 'كرة القدم'], ['comedy', 'كوميديا'], ['tech', 'تكنولوجيا']];
+  const VCATS = [['', 'الكل'], ['comedy', 'كوميديا'], ['ahly', 'الأهلي'], ['zamalek', 'الزمالك'], ['egypt', 'الدوري المصري'], ['epl', 'الدوري الإنجليزي'], ['tech', 'تكنولوجيا']];
   const dec = t => String(t || '').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
   const ytId = l => { const m = String(l || '').match(/[?&]v=([A-Za-z0-9_-]{6,})/); return m ? m[1] : ''; };
 
   async function videoItems(f) {
     const key = 'mc_vid_' + f.id;
-    try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < 900000) return c.items; } catch (e) { }
+    try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < 1800000) return c.items; } catch (e) { }
     try {
       const feed = 'https://www.youtube.com/feeds/videos.xml?channel_id=' + f.ch;
-      const r = await fetch('https://api.rss2json.com/v1/api.json?count=8&rss_url=' + encodeURIComponent(feed));
+      const r = await fetch('https://api.rss2json.com/v1/api.json?count=6&rss_url=' + encodeURIComponent(feed));
       const j = await r.json();
       const items = (j.items || []).map(x => { const v = ytId(x.link); return { t: x.title, l: x.link, d: x.pubDate, img: 'https://i.ytimg.com/vi/' + v + '/hqdefault.jpg', v: v }; }).filter(x => x.v);
       try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items: items })); } catch (e) { }
@@ -1462,9 +1472,7 @@
   async function videosView() {
     const body = h('div', { class: 'body' });
     view.append(h('div', { class: 'top' }, h('h1', { text: 'فيديوهات' })), body, bottomNav());
-    const sel = myInterests();
-    const feeds = sel.length ? VFEEDS.filter(f => f.tags.some(t => sel.includes(t))) : VFEEDS;
-    const list = feeds.length ? feeds : VFEEDS;
+    const list = VFEEDS;
     const cbar = h('div', { class: 'fbar' });
     const grid = h('div', { class: 'vgrid' });
     body.append(cbar, grid);

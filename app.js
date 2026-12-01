@@ -163,6 +163,8 @@
     if (t === 'add') return addView(arg);
     if (t === 'settings') return settingsView();
     if (t === 'faith') return faithView();
+    if (t === 'news') return newsView();
+    if (t === 'interests') return interestsView(!!arg);
     if (t === 'chat') return chatView(arg);
     if (t === 'ai') return aiView();
     if (t === 'group') return chatView(Object.assign({ is_group: true }, arg));
@@ -178,10 +180,11 @@
     const ICON = {
       chats: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.6-.7L3 21l1.9-5a8.2 8.2 0 0 1-.9-3.7 8.4 8.4 0 0 1 8.4-8.3A8.4 8.4 0 0 1 21 11.5z"/></svg>',
       req: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 8.5a3 3 0 0 1 0 6"/><path d="M18.5 20a5.5 5.5 0 0 0-3-4.9"/></svg>',
+      news: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v9a2 2 0 0 1-2 2h-1"/><path d="M7 8h7M7 12h7M7 16h4"/></svg>',
       settings: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.5-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.5l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>'
     };
     const btn = (id, label, extra) => { const b = h('button', { class: tab === id ? 'on' : '', on: { click: () => show(id) } }, label, extra || null); const i = h('span', { class: 'i' }); i.innerHTML = ICON[id]; b.prepend(i); return b; };
-    return h('div', { class: 'bnav' }, btn('chats', 'الدردشات'), btn('req', 'الطلبات', h('span', { class: 'b', id: 'rb', hidden: true })), btn('settings', 'الإعدادات'));
+    return h('div', { class: 'bnav' }, btn('chats', 'الدردشات'), btn('news', 'أخبار'), btn('req', 'الطلبات', h('span', { class: 'b', id: 'rb', hidden: true })), btn('settings', 'الإعدادات'));
   }
   function mainView() {
     const body = h('div', { class: 'body' });
@@ -897,7 +900,8 @@
       ),
       head('الذكر والصلاة'),
       card(
-        row('مواقيت الصلاة والأذكار', 'القاهرة · عدّاد الصلاة على النبي', h('span', { text: '‹' }), () => show('faith'))
+        row('مواقيت الصلاة والأذكار', 'القاهرة · عدّاد الصلاة على النبي', h('span', { text: '‹' }), () => show('faith')),
+        row('اهتماماتي', (myInterests().length ? myInterests().length + ' اختيار' : 'اختار اللي يهمك'), h('span', { text: '‹' }), () => show('interests', true))
       ),
       head('الإشعارات'),
       card(pushSw
@@ -1296,6 +1300,91 @@
         }
       } catch (e) { }
     }, 5000);
+  }
+
+
+  // ---------- interests + news ----------
+  const INTERESTS = [
+    ['football', 'كرة القدم', '⚽'], ['actors', 'ممثلين', '🎬'], ['singers', 'مطربين', '🎤'],
+    ['religion', 'دين', '🕌'], ['tech', 'تكنولوجيا', '💻'], ['games', 'ألعاب', '🎮'],
+    ['comedy', 'كوميديا', '😂'], ['news', 'أخبار عامة', '📰']
+  ];
+  const FEEDS = [
+    { id: 'y7sport', name: 'اليوم السابع · رياضة', url: 'https://www.youm7.com/rss/SectionRss?SectionID=298', tags: ['football'] },
+    { id: 'y7brk', name: 'اليوم السابع · عاجل', url: 'https://www.youm7.com/rss/SectionRss?SectionID=65', tags: ['news', 'religion'] },
+    { id: 'y7eg', name: 'اليوم السابع · مصر', url: 'https://www.youm7.com/rss/SectionRss?SectionID=97', tags: ['news'] },
+    { id: 'y7ar', name: 'اليوم السابع · عربي', url: 'https://www.youm7.com/rss/SectionRss?SectionID=88', tags: ['news'] },
+    { id: 'bbc', name: 'BBC عربي', url: 'https://feeds.bbci.co.uk/arabic/rss.xml', tags: ['news', 'tech', 'actors', 'singers', 'comedy', 'games'] }
+  ];
+  const myInterests = () => Array.isArray(ME && ME.interests) ? ME.interests : [];
+
+  function interestsView(onDone) {
+    const picked = new Set(myInterests());
+    const body = h('div', { class: 'body' });
+    view.append(h('div', { class: 'top' }, onDone ? h('button', { text: '→', on: { click: () => { show('settings'); } } }) : null, h('h1', { text: onDone ? 'اهتماماتي' : 'ايه اللي بتحبه؟' })), body, onDone ? bottomNav() : null);
+    const grid = h('div', { class: 'chips' });
+    INTERESTS.forEach(([id, label, emo]) => {
+      const chip = h('button', { class: 'chip' + (picked.has(id) ? ' on' : '') }, h('span', { class: 'ce', text: emo }), h('span', { text: label }));
+      chip.onclick = () => {
+        if (picked.has(id)) { picked.delete(id); chip.classList.remove('on'); }
+        else { picked.add(id); chip.classList.add('on'); }
+      };
+      grid.append(chip);
+    });
+    const save2 = h('button', { class: 'btn', text: onDone ? 'حفظ' : 'كمّل' });
+    save2.onclick = async () => {
+      save2.disabled = true;
+      const arr = [...picked];
+      const r = await api('/rest/v1/chat_profiles?id=eq.' + ME.id, { method: 'PATCH', body: JSON.stringify({ interests: arr }) });
+      save2.disabled = false;
+      if (!r.ok) return toast('مش قادر أحفظ. جرّب تاني');
+      ME.interests = arr;
+      if (onDone) { toast('اتحفظ'); show('settings'); }
+      else { boot(); }
+    };
+    body.append(h('div', { class: 'pad' },
+      h('p', { class: 'hint', text: onDone ? 'اختار اللي يهمك، والأخبار هتترتب على أساسه.' : 'اختار اللي يهمك وهتلاقي أخباره في تاب الأخبار. تقدر تغيرها بعدين من الإعدادات.' }),
+      grid), save2);
+  }
+
+  async function feedItems(f) {
+    const key = 'mc_news_' + f.id;
+    try { const c = JSON.parse(localStorage.getItem(key) || 'null'); if (c && Date.now() - c.t < 600000) return c.items; } catch (e) { }
+    try {
+      const r = await fetch('https://api.rss2json.com/v1/api.json?count=12&rss_url=' + encodeURIComponent(f.url));
+      const j = await r.json();
+      const items = (j.items || []).map(x => ({ t: x.title, l: x.link, d: x.pubDate, img: x.thumbnail || (x.enclosure && x.enclosure.link) || '' }));
+      try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), items: items })); } catch (e) { }
+      return items;
+    } catch (e) { return []; }
+  }
+
+  async function newsView() {
+    const body = h('div', { class: 'body' });
+    view.append(h('div', { class: 'top' }, h('h1', { text: 'أخبار' }), h('button', { text: '⚙', title: 'اهتماماتي', on: { click: () => show('interests', true) } })), body, bottomNav());
+    const sel = myInterests();
+    const feeds = sel.length ? FEEDS.filter(f => f.tags.some(t => sel.includes(t))) : FEEDS;
+    if (!feeds.length) feeds.push(FEEDS[0]);
+    const list = h('div', { class: 'news' });
+    body.append(list);
+    list.append(h('div', { class: 'hint small center', style: 'padding:20px', text: 'بنجيب الأخبار...' }));
+    const all = [];
+    await Promise.all(feeds.map(async f => {
+      const items = await feedItems(f);
+      items.forEach(i => all.push(Object.assign({ src: f.name }, i)));
+    }));
+    all.sort((a, b) => new Date(b.d || 0) - new Date(a.d || 0));
+    list.textContent = '';
+    if (!all.length) { list.append(h('div', { class: 'empty' }, h('div', { text: '📰', style: 'font-size:2.6rem' }), h('p', { text: 'مفيش أخبار دلوقتي. جرّب تاني بعد شوية.' }))); return; }
+    all.slice(0, 60).forEach(it => {
+      const card = h('div', { class: 'ncard' },
+        it.img ? h('img', { class: 'nimg', src: it.img, alt: '', loading: 'lazy', on: { error: e => e.target.remove() } }) : null,
+        h('div', { class: 'ntxt' }, h('div', { class: 'nt', text: it.t }),
+          h('div', { class: 'ns' }, h('span', { text: it.src }), h('span', { text: it.d ? listTime(it.d) : '' }))));
+      card.onclick = () => window.open(it.l, '_blank');
+      list.append(card);
+    });
+    list.append(h('p', { class: 'hint small center', style: 'padding:16px 12px 90px', text: 'العناوين من مصادرها، والضغط بيفتح الخبر على موقع المصدر.' }));
   }
 
   // ---------- start ----------

@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 65;
+  const APP_V = 66;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1779,6 +1779,22 @@
       chips, q, list,
       h('p', { class: 'hint small center', style: 'padding:6px 18px 26px;line-height:1.7', text: 'الترددات من دليل نايل سات. قنوات رسمية بس، ومفيش روابط بث مسروقة.' })
     );
+    const LIVE_PLAY = [
+      { name: 'القاهرة والناس', vid: 'RBYbt3n9Zs8' },
+      { name: 'راديو القرآن الكريم — القاهرة', vid: 'dVQTNGs4LmA' },
+      { name: 'قناة أسرتنا (أطفال)', vid: 'P6o0nsiFcxU' }
+    ];
+    body.append(h('div', { class: 'set-head', text: 'بث شغال دلوقتي جوه التطبيق' }));
+    LIVE_PLAY.forEach(c => {
+      const ph = h('div', { class: 'lvph' });
+      const yt = 'https://www.youtube.com/watch?v=' + c.vid;
+      const head = () => h('div', { class: 'lvname' }, h('b', { text: c.name }), h('span', { class: 'wpill watching', text: 'مباشر' }));
+      ph.append(head(), h('button', { class: 'btn', text: 'شغّل البث', on: { click: () => {
+        ph.textContent = '';
+        ph.append(head(), h('div', { class: 'lvframe' }, h('iframe', { src: 'https://www.youtube.com/embed/' + c.vid + '?autoplay=1&playsinline=1', allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, frameborder: '0' })), h('div', { class: 'row lvopen', on: { click: () => window.open(yt, '_blank') } }, h('div', { class: 'sp' }, h('b', { text: 'افتح على يوتيوب' })), h('span', { text: '‹' })));
+      } } }));
+      body.append(ph);
+    });
     let cat = 'الكل';
     const cats = ['الكل'];
     NILE.forEach(r => { if (r[1] && cats.indexOf(r[1]) < 0) cats.push(r[1]); });

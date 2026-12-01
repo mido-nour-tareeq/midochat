@@ -364,3 +364,4 @@ input,textarea{font:inherit;color:inherit}
 /* 6 bottom tabs */
 .bnav button{padding:6px 2px;font-size:.68rem;white-space:nowrap}
 .bnav button .i{font-size:1.25rem}
+.lvopen{margin-top:8px;border-top:1px solid var(--line)}

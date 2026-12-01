@@ -149,6 +149,7 @@
     if (m) history.replaceState(null, '', location.pathname);
     if (pend) show('add', pend); else show('chats');
     startCallWatch();
+    startMsgWatch();
   }
   const hideSplash = () => $('splash').classList.add('out');
 
@@ -1172,7 +1173,7 @@
     let sal = salGet();
     const salToday = h('div', { class: 'sal-num', text: sal.today });
     const salTotal = h('div', { class: 'sal-total', text: 'المجموع: ' + sal.total });
-    const bigBtn = h('button', { class: 'sal-btn', text: 'ﷺ' });
+    const bigBtn = h('button', { class: 'sal-btn', text: 'صلِّ' });
     const salCard = h('div', { class: 'set-card pad16' },
       h('div', { class: 'sal-t', text: 'اللهم صل على سيدنا محمد' }),
       bigBtn, salToday, salTotal,
@@ -1247,6 +1248,54 @@
       h('p', { class: 'hint small', text: 'اضغط على الذكر كل ما تقوله، والعدّاد بينقص لوحده.' }), list,
       h('button', { class: 'btn sec', text: 'تصفير العدّادات', on: { click: () => { prog.done = {}; save(); s.remove(); adhkarSheet(title, items); } } }),
       h('button', { class: 'btn', text: 'إغلاق', on: { click: () => s.remove() } })], true);
+  }
+
+
+  // ---------- in-app message alerts ----------
+  let msgWatchT = null, watchSeen = {}, watchInit = false, lastBeep = 0;
+  function beep() {
+    try {
+      const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return;
+      const ac = new Ctx(); const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = 880; o.type = 'sine'; g.gain.value = 0.06;
+      o.connect(g); g.connect(ac.destination); o.start();
+      setTimeout(() => { try { o.stop(); ac.close(); } catch (e) { } }, 180);
+    } catch (e) { }
+  }
+  function previewOf(c) {
+    if (c.last_kind === 'image') return '📷 صورة';
+    if (c.last_kind === 'voice') return '🎤 رسالة صوتية';
+    if (c.last_kind === 'sticker') return '😊 ملصق';
+    return c.last_body || 'رسالة جديدة';
+  }
+  function alertBanner(name, av, text, onTap) {
+    const old = document.querySelector('.msgbar'); if (old) old.remove();
+    const bar = h('div', { class: 'msgbar' }, avatar(av, ''), h('div', { class: 'mb-sp' }, h('b', { text: name }), h('div', { class: 'mb-t', text: text })),
+      h('button', { class: 'mb-x', text: '✕' }));
+    bar.onclick = e => { if (e.target.classList.contains('mb-x')) { bar.remove(); return; } bar.remove(); onTap && onTap(); };
+    document.body.append(bar);
+    if (Date.now() - lastBeep > 3000) { lastBeep = Date.now(); beep(); }
+    try { if (navigator.vibrate) navigator.vibrate([30, 60, 30]); } catch (e) { }
+    setTimeout(() => bar.remove(), 6000);
+  }
+  function startMsgWatch() {
+    if (msgWatchT) return;
+    msgWatchT = setInterval(async () => {
+      if (!ME || document.hidden) return;
+      try {
+        const r = await rpc('chat_overview'); if (!r.ok) return;
+        const list = await r.json();
+        if (!watchInit) { list.forEach(c => { watchSeen[c.friend_id || c.id] = c.last_at || ''; }); watchInit = true; return; }
+        for (const c of list) {
+          const key = c.friend_id || c.id;
+          const prev = watchSeen[key] || '';
+          if (c.last_at && c.last_at !== prev && !c.last_mine) {
+            watchSeen[key] = c.last_at;
+            if (!(tab === 'chat' && cur === key)) alertBanner(c.name, c.avatar_path, previewOf(c), () => show('chat', c));
+          } else if (c.last_at) watchSeen[key] = c.last_at;
+        }
+      } catch (e) { }
+    }, 5000);
   }
 
   // ---------- start ----------

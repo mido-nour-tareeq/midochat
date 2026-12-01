@@ -99,3 +99,8 @@ input,textarea{font:inherit;color:inherit}
 .vp{width:36px;height:36px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);flex:none;font-size:.95rem}
 .vbar{flex:1;height:4px;background:rgba(128,128,128,.45);border-radius:2px;overflow:hidden}.vbar i{display:block;height:100%;width:0;background:currentColor}
 .vt{font-size:.75rem;opacity:.8;min-width:34px}
+
+.reacts{display:flex;justify-content:space-around;padding:8px 4px;border-bottom:1px solid var(--line)}
+.reacts button{background:none;border:0;font-size:1.7rem;padding:4px 6px}
+.rchips{position:absolute;bottom:-12px;inset-inline-end:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 6px;font-size:.8rem;display:flex;gap:4px}
+.bub:has(.rchips){margin-bottom:12px}

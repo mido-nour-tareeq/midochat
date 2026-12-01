@@ -289,7 +289,9 @@
       typingCheck();
       const q = '/rest/v1/chat_messages?select=*&or=(and(sender.eq.' + uid() + ',recipient.eq.' + cur + '),and(sender.eq.' + cur + ',recipient.eq.' + uid() + '))&order=id.desc&limit=100';
       const l = (await jget(q)).reverse().filter(m => !hid.has(m.id));
-      const key = l.map(m => m.id + ':' + (m.read_at ? 1 : 0)).join(',');
+      let rl = []; if (l.length) rl = await jget('/rest/v1/chat_reactions?select=msg_id,user_id,emoji&scope=eq.dm&msg_id=in.(' + l.map(m => m.id).join(',') + ')');
+      Object.keys(rx).forEach(k => delete rx[k]); rl.forEach(x => (rx[x.msg_id] = rx[x.msg_id] || []).push(x));
+      const key = l.map(m => m.id + ':' + (m.read_at ? 1 : 0) + ':' + (rx[m.id] || []).map(x => x.user_id.slice(0, 4) + x.emoji).join('')).join(',');
       if (key === lastKey) return; lastKey = key;
       const atBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 120 || !msgs.childElementCount;
       msgs.textContent = ''; let day = '';
@@ -325,14 +327,24 @@
       const t = h('div', { class: 't' }, hm(m.created_at));
       if (mine) t.append(h('span', { class: 'k' + (m.read_at ? ' r' : ''), text: m.read_at ? '✓✓' : '✓' }));
       b.append(t);
+      if ((rx[m.id] || []).length) { const cnt = {}; rx[m.id].forEach(x => cnt[x.emoji] = (cnt[x.emoji] || 0) + 1); b.append(h('div', { class: 'rchips' }, Object.entries(cnt).map(([e, n]) => h('span', { text: e + (n > 1 ? ' ' + n : '') })))); }
+      b.addEventListener('dblclick', () => react(m, '❤️'));
       b.addEventListener('contextmenu', e => { e.preventDefault(); delMsg(m); });
       { let tm; b.addEventListener('touchstart', () => { tm = setTimeout(() => delMsg(m), 600); }); b.addEventListener('touchend', () => clearTimeout(tm)); b.addEventListener('touchmove', () => clearTimeout(tm)); }
       return b;
     }
+    const rx = {};
+    async function react(m, em) {
+      const mine = (rx[m.id] || []).find(x => x.user_id === uid());
+      if (mine && mine.emoji === em) await api('/rest/v1/chat_reactions?scope=eq.dm&msg_id=eq.' + m.id + '&user_id=eq.' + uid(), { method: 'DELETE' });
+      else await api('/rest/v1/chat_reactions', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ scope: 'dm', msg_id: m.id, emoji: em }) });
+      lastKey = ''; load();
+    }
     function delMsg(m) {
       const items = [['حذف عندي بس', async () => { await api('/rest/v1/chat_hidden', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ msg_id: m.id }) }); hid.add(m.id); lastKey = ''; load(); }, true]];
       if (m.sender === uid()) items.unshift(['حذف للجميع', async () => { if (m.path) await delObj(m.path); await api('/rest/v1/chat_messages?id=eq.' + m.id, { method: 'DELETE' }); lastKey = ''; load(); }, true]);
-      menu(items);
+      const row = h('div', { class: 'reacts' }, ['👍', '❤️', '😂', '😮', '😢', '🙏'].map(em => h('button', { text: em, on: { click: () => { s.remove(); react(m, em); } } })));
+      const s = modal([row, items.map(([t, f, red]) => h('button', { class: 'opt' + (red ? ' red' : ''), text: t, on: { click: () => { s.remove(); f && f(); } } })), h('button', { class: 'opt', text: 'إلغاء', on: { click: () => s.remove() } })]);
     }
     async function sendRow(row) {
       const r = await api('/rest/v1/chat_messages', { method: 'POST', body: JSON.stringify(Object.assign({ recipient: cur }, row)) });

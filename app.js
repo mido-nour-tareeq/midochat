@@ -171,7 +171,9 @@
     const body = h('div', { class: 'body' });
     view.append(topBar(), body, bottomNav());
     if (tab === 'chats') {
-      body.append(h('button', { class: 'fab', title: 'محادثة جديدة', 'aria-label': 'محادثة جديدة', on: { click: () => show('people') } }, h('svg', { width: '26', height: '26', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round' }, h('path', { d: 'M12 5v14' }), h('path', { d: 'M5 12h14' }))));
+      const fabBtn = h('button', { class: 'fab', title: 'محادثة جديدة', 'aria-label': 'محادثة جديدة', on: { click: () => show('people') } });
+      fabBtn.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>';
+      body.append(fabBtn);
     }
     const holder = h('div'); body.prepend(holder);
     if (tab === 'chats') statusStrip(holder);
@@ -186,24 +188,25 @@
     const gr = await rpc('chat_group_overview'); const glist = gr.ok ? await gr.json() : [];
     const inc = await jget('/rest/v1/chat_friends?select=id&status=eq.pending&addressee=eq.' + uid());
     reqCount = inc.length; setBadge();
-    holder.textContent = '';
-    if (!list.length && !glist.length) holder.append(h('div', { class: 'empty' }, h('div', { text: '💬', style: 'font-size:3rem' }), h('p', { text: 'لسه معندكش أصحاب. دوس ＋ وضيف صاحبك باسم المستخدم أو رقم الدعوة.' })));
-    holder.append(h('div', { class: 'row', on: { click: () => show('ai') } }, h('div', { class: 'av aiav', text: '🤖' }),
+    const box = h('div');
+    if (!list.length && !glist.length) box.append(h('div', { class: 'empty' }, h('div', { text: '💬', style: 'font-size:3rem' }), h('p', { text: 'لسه معندكش أصحاب. دوس ＋ وابعت طلب صداقة لأي حد من قائمة الناس.' })));
+    box.append(h('div', { class: 'row', on: { click: () => show('ai') } }, h('div', { class: 'av aiav', text: '🤖' }),
       h('div', { class: 'sp' }, h('b', { text: 'AI Mido' }), h('div', { class: 'sub', text: 'مساعدك الذكي. اسأله في أي حاجة' }))));
     const all = list.map(c => ({ c, t: c.last_at || '' })).concat(glist.map(g => ({ g, t: g.last_at || '' }))).sort((x, y) => (y.t > x.t ? 1 : -1));
     all.forEach(({ c, g }) => {
       if (g) {
         const gs = g.last_at && g.last_body !== null && g.last_kind ? ((g.last_sender ? g.last_sender + ': ' : '') + (g.last_kind === 'image' ? '📷 صورة' : g.last_kind === 'voice' ? '🎤 رسالة صوتية' : g.last_body)) : 'مجموعة جديدة';
-        holder.append(h('div', { class: 'row', on: { click: () => show('group', g) } }, h('div', { class: 'av aiav', text: '👥' }), h('div', { class: 'sp' }, h('b', { text: g.name }), h('div', { class: 'sub', text: gs })),
+        box.append(h('div', { class: 'row', on: { click: () => show('group', g) } }, h('div', { class: 'av aiav', text: '👥' }), h('div', { class: 'sp' }, h('b', { text: g.name }), h('div', { class: 'sub', text: gs })),
           h('div', { class: 'meta' }, h('div', { text: g.last_kind ? listTime(g.last_at) : '' }), g.unread ? h('span', { class: 'u', text: g.unread }) : null)));
         return;
       }
       let sub = c.last_at ? (c.last_kind === 'image' ? '📷 صورة' : c.last_kind === 'voice' ? '🎤 رسالة صوتية' : c.last_body) : 'ابدأ المحادثة';
       const tick = c.last_at && c.last_mine ? h('span', { class: 'k', style: 'color:' + (c.last_read ? '#53bdeb' : '#8696a0'), text: c.last_read ? '✓✓ ' : '✓ ' }) : null;
-      holder.append(h('div', { class: 'row', on: { click: () => show('chat', c) } }, avatar(c.avatar_path),
+      box.append(h('div', { class: 'row', on: { click: () => show('chat', c) } }, avatar(c.avatar_path),
         h('div', { class: 'sp' }, h('b', { text: c.name }), h('div', { class: 'sub' }, tick, sub)),
         h('div', { class: 'meta' }, h('div', { text: c.last_at ? listTime(c.last_at) : '' }), c.unread ? h('span', { class: 'u', text: c.unread }) : null)));
     });
+    if (box.innerHTML !== holder._sig) { holder._sig = box.innerHTML; holder.replaceChildren(...box.childNodes); }
   }
   async function loadReqs(holder) {
     const inc = await jget('/rest/v1/chat_friends?select=id,requester,created_at&status=eq.pending&addressee=eq.' + uid() + '&order=id.desc');

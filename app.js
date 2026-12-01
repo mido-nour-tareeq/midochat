@@ -88,6 +88,7 @@
     };
     a.append(h('img', { class: 'logo', src: 'icon-192.png', alt: '' }), h('h2', { class: 'center', text: 'ميدو شات' }),
       h('p', { class: 'hint center', text: 'ادخل بحساب جوجل بتاعك' }), go, msg,
+      window.SnapNative ? null : h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: 'https://github.com/mido-nour-tareeq/midochat/releases/download/v1.1/midochat.apk', text: 'حمّل التطبيق' }),
       h('div', { class: 'warn', text: 'التسجيل بحساب جوجل بس، عشان نتأكد إن الإيميل بتاعك. مفيش باسورد ومفيش كود SMS. بعد الدخول هتختار اسم مستخدم تقدر صحابك يضيفوك بيه.' }),
       h('p', { class: 'hint small center' }, 'بالدخول إنت موافق على ', h('a', { href: 'privacy.html', target: '_blank', text: 'الخصوصية والقواعد' })));
   }
@@ -304,7 +305,7 @@
     async function sendRow(row) {
       const r = await api('/rest/v1/chat_messages', { method: 'POST', body: JSON.stringify(Object.assign({ recipient: cur }, row)) });
       if (!r.ok) { toast('مقدرناش نبعت. ممكن تكون محظور أو الصداقة اتمسحت.'); return false; }
-      lastKey = ''; await load(); msgs.scrollTop = msgs.scrollHeight; return true;
+      pushSend(cur, row.kind, row.body); lastKey = ''; await load(); msgs.scrollTop = msgs.scrollHeight; return true;
     }
     async function sendText() { const t = ta.value.trim(); if (!t) return; ta.value = ''; upd(); await sendRow({ kind: 'text', body: t.slice(0, 2000) }); }
     async function upload(blob, ext, ctype) {
@@ -400,6 +401,24 @@
     });
   }
 
+  // ---------- push ----------
+  function b64u(s) { const p = '='.repeat((4 - s.length % 4) % 4); const r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); }
+  function pushOK() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && !!(window.CFG && CFG.VAPID); }
+  async function pushOn() {
+    if (!pushOK()) return false;
+    const p = await Notification.requestPermission(); if (p !== 'granted') return false;
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(CFG.VAPID) });
+    const j = sub.toJSON();
+    const r = await api('/rest/v1/chat_push', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ endpoint: j.endpoint, user_id: ME.id, p256dh: j.keys.p256dh, auth: j.keys.auth }) });
+    return r.ok;
+  }
+  async function pushOff() {
+    try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) { await api('/rest/v1/chat_push?endpoint=eq.' + encodeURIComponent(sub.endpoint), { method: 'DELETE' }); await sub.unsubscribe(); } } catch (e) {}
+  }
+  async function pushState() { try { if (!pushOK() || Notification.permission !== 'granted') return false; const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription()); } catch (e) { return false; } }
+  function pushSend(to, kind, body) { try { api('/functions/v1/push', { method: 'POST', body: JSON.stringify({ to, kind, body: String(body || '').slice(0, 80) }) }); } catch (e) {} }
   // ---------- settings ----------
   async function settingsView() {
     const body = h('div', { class: 'body' });
@@ -420,6 +439,8 @@
     const nm = h('input', { class: 'fld', value: ME.name, maxlength: 40 });
     const ab = h('input', { class: 'fld', value: ME.about, maxlength: 100 });
     const bl = h('div');
+    const pb = h('button', { class: 'btn sec', text: pushOK() ? 'الإشعارات: ...' : 'الإشعارات مش مدعومة هنا (افتح الموقع من كروم وضيفه للشاشة الرئيسية)' });
+    if (pushOK()) { const rf = async () => { pb.textContent = 'الإشعارات: ' + ((await pushState()) ? 'شغالة ✅ (اضغط للإيقاف)' : 'مقفولة (اضغط للتشغيل)'); }; rf(); pb.onclick = async () => { if (await pushState()) { await pushOff(); } else { const ok = await pushOn(); if (!ok) toast('الإشعارات اتمنعت أو مش مدعومة'); } rf(); }; }
     body.append(h('div', { class: 'pad center' }, pic, h('div', {}, h('button', { class: 'link', text: 'تغيير الصورة', on: { click: () => file.click() } })), file),
       h('div', { class: 'pad' }, h('small', { class: 'hint', text: 'الاسم' }), nm, h('small', { class: 'hint', text: 'الحالة' }), ab,
         h('button', { class: 'btn', text: 'حفظ', on: { click: async () => { const r = await api('/rest/v1/chat_profiles?id=eq.' + ME.id, { method: 'PATCH', body: JSON.stringify({ name: nm.value.trim() || ME.name, about: ab.value.trim() || ME.about }) }); if (r.ok) { ME.name = nm.value.trim() || ME.name; ME.about = ab.value.trim() || ME.about; } toast(r.ok ? 'اتحفظ' : 'حصلت مشكلة'); } } }),
@@ -427,6 +448,8 @@
         h('p', { class: 'hint small', text: 'اسم المستخدم: ' + (ME.username || '—') + ' · رقم الدعوة: ' + ME.code }),
         h('button', { class: 'btn sec', text: 'المظهر: ' + (getTheme() === 'light' ? 'فاتح ☀️' : 'غامق 🌙') + ' (اضغط للتغيير)', on: { click: function () { setTheme(getTheme() === 'light' ? 'dark' : 'light'); show('settings'); } } }),
       h('button', { class: 'btn sec', text: 'رابط الدعوة وإضافة صديق', on: { click: () => show('add') } }),
+        pb,
+        window.SnapNative ? null : h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: 'https://github.com/mido-nour-tareeq/midochat/releases/download/v1.1/midochat.apk', text: 'حمّل التطبيق (أندرويد)' }),
         h('h4', { text: 'المحظورين' }), bl,
         h('button', { class: 'btn sec', text: 'الخصوصية والقواعد', on: { click: () => window.open('privacy.html', '_blank') } }),
         h('button', { class: 'btn sec', text: 'تسجيل خروج', on: { click: async () => { save(null); ME = null; location.hash = ''; location.reload(); } } }),

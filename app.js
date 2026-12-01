@@ -70,57 +70,61 @@
   }
 
   // ---------- auth ----------
-  function authView(mode) {
+  function authView() {
     stopPoll();
     const a = $('auth'); a.hidden = false; $('shell').hidden = true; a.textContent = '';
-    const signup = mode === 'signup';
-    const cc = h('input', { class: 'fld cc', value: '+20', inputmode: 'tel', dir: 'ltr' });
-    const ph = h('input', { class: 'fld', placeholder: 'رقم الموبايل (مثال 01012345678)', inputmode: 'tel', dir: 'ltr', autocomplete: 'tel' });
-    const nm = h('input', { class: 'fld', placeholder: 'اسمك', maxlength: 40, autocomplete: 'name' });
-    const pw = h('input', { class: 'fld', type: 'password', placeholder: 'الباسورد (6 حروف أو أكتر)', autocomplete: signup ? 'new-password' : 'current-password' });
     const msg = h('p', { class: 'msg' });
-    const go = h('button', { class: 'btn', text: signup ? 'إنشاء حساب' : 'دخول' });
-    go.onclick = async () => {
-      const phone = normPhone(ph.value, cc.value);
-      if (!/^[0-9]{8,15}$/.test(phone)) { msg.textContent = 'اكتب رقم موبايل صح'; return; }
-      if (pw.value.length < 6) { msg.textContent = 'الباسورد لازم 6 حروف على الأقل'; return; }
-      if (signup && !nm.value.trim()) { msg.textContent = 'اكتب اسمك'; return; }
-      go.disabled = true; msg.textContent = '';
-      try {
-        const email = phone + DOMAIN;
-        let r;
-        if (signup) {
-          r = await fetch(C.url + '/auth/v1/signup', { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: pw.value }) });
-          const j = await r.json();
-          if (!r.ok || !j.access_token) { msg.textContent = (j.msg || j.error_description || '').toLowerCase().includes('registered') || r.status === 422 ? 'الرقم ده متسجل قبل كده. جرّب تدخل.' : 'مقدرناش نعمل الحساب. جرّب تاني.'; go.disabled = false; return; }
-          save(j); ME = { id: j.user.id };
-          const p = await api('/rest/v1/chat_profiles', { method: 'POST', body: JSON.stringify({ id: j.user.id, phone, name: nm.value.trim() }) });
-          if (!p.ok) { save(null); msg.textContent = 'الرقم ده مستخدم في حساب تاني.'; go.disabled = false; return; }
-        } else {
-          r = await fetch(C.url + '/auth/v1/token?grant_type=password', { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: pw.value }) });
-          const j = await r.json();
-          if (!r.ok) { msg.textContent = 'الرقم أو الباسورد غلط'; go.disabled = false; return; }
-          save(j);
-        }
-        boot();
-      } catch (e) { msg.textContent = 'مفيش نت. جرّب تاني.'; go.disabled = false; }
+    const go = h('button', { class: 'btn g', text: 'الدخول بحساب جوجل' });
+    go.onclick = () => {
+      const red = location.origin + location.pathname;
+      location.href = C.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(red);
     };
     a.append(h('img', { class: 'logo', src: 'icon-192.png', alt: '' }), h('h2', { class: 'center', text: 'ميدو شات' }),
-      h('p', { class: 'hint center', text: signup ? 'اعمل حساب برقم موبايلك' : 'ادخل برقم موبايلك والباسورد' }),
-      h('div', { class: 'sel' }, cc, ph), ...(signup ? [nm] : []), pw, go, msg,
-      h('div', { class: 'center' }, h('button', { class: 'link', text: signup ? 'عندي حساب. دخول' : 'مفيش عندي حساب. إنشاء حساب', on: { click: () => authView(signup ? 'login' : 'signup') } })),
-      h('div', { class: 'warn', text: 'تنبيه: التطبيق مش بيتأكد إن الرقم بتاعك (مفيش كود SMS). ومفيش طريقة لاستعادة الباسورد لو نسيته. احفظه كويس.' }),
+      h('p', { class: 'hint center', text: 'ادخل بحساب جوجل بتاعك' }), go, msg,
+      h('div', { class: 'warn', text: 'التسجيل بحساب جوجل بس، عشان نتأكد إن الإيميل بتاعك. مفيش باسورد ومفيش كود SMS. بعد الدخول هتختار اسم مستخدم تقدر صحابك يضيفوك بيه.' }),
       h('p', { class: 'hint small center' }, 'بالدخول إنت موافق على ', h('a', { href: 'privacy.html', target: '_blank', text: 'الخصوصية والقواعد' })));
+  }
+  function pickSession() {
+    const hp = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+    const at = hp.get('access_token');
+    if (at) {
+      const exp = parseInt(hp.get('expires_in') || '3600', 10);
+      save({ access_token: at, refresh_token: hp.get('refresh_token'), expires_at: Math.floor(Date.now() / 1000) + exp, token_type: 'bearer' });
+      history.replaceState(null, '', location.pathname + location.search);
+      return true;
+    }
+    if (hp.get('error')) { history.replaceState(null, '', location.pathname); toast('مقدرناش ندخلك بجوجل. جرّب تاني.'); }
+    return false;
+  }
+  async function newProfile(u) {
+    const a = $('auth'); a.hidden = false; $('shell').hidden = true; a.textContent = '';
+    const un = h('input', { class: 'fld', placeholder: 'اسم المستخدم (حروف إنجليزي وأرقام)', dir: 'ltr', maxlength: 20, autocomplete: 'username' });
+    const nm = h('input', { class: 'fld', placeholder: 'اسمك اللي هيظهر لأصحابك', maxlength: 40 });
+    const msg = h('p', { class: 'msg' });
+    const go = h('button', { class: 'btn', text: 'كمّل' });
+    go.onclick = async () => {
+      const username = un.value.trim().toLowerCase();
+      const name = nm.value.trim();
+      if (!/^[a-z0-9_.]{3,20}$/.test(username)) { msg.textContent = 'اسم المستخدم 3-20 حرف إنجليزي أو أرقام أو _ .'; return; }
+      if (!name) { msg.textContent = 'اكتب اسمك'; return; }
+      go.disabled = true;
+      const r = await api('/rest/v1/chat_profiles', { method: 'POST', body: JSON.stringify({ id: u.id, username, name }) });
+      if (!r.ok) { go.disabled = false; msg.textContent = r.status === 409 ? 'اسم المستخدم ده محجوز. جرّب غيره.' : 'مقدرناش نحفظ البيانات. جرّب تاني.'; return; }
+      boot();
+    };
+    a.append(h('img', { class: 'logo', src: 'icon-192.png', alt: '' }), h('h2', { class: 'center', text: 'خطوة أخيرة' }),
+      h('p', { class: 'hint center', text: 'اختار اسم مستخدم، صحابك هيضيفوك بيه أو برقم الدعوة.' }),
+      un, nm, go, msg);
   }
 
   // ---------- boot ----------
   async function boot() {
-    if (!S || !(await ensure())) { hideSplash(); return authView('login'); }
+    if (!S || !(await ensure())) { hideSplash(); return authView(); }
     const r = await api('/auth/v1/user');
-    if (!r.ok) { save(null); hideSplash(); return authView('login'); }
+    if (!r.ok) { save(null); hideSplash(); return authView(); }
     const u = await r.json();
     const p = await jget('/rest/v1/chat_profiles?select=*&id=eq.' + u.id);
-    if (!p[0]) { save(null); hideSplash(); toast('الحساب ده مش حساب ميدو شات'); return authView('login'); }
+    if (!p[0]) { hideSplash(); return newProfile(u); }
     ME = p[0]; $('auth').hidden = true; $('shell').hidden = false; hideSplash();
     const m = (location.hash || '').match(/add=([a-z0-9]+)/i);
     const pend = sessionStorage.getItem('mc_add') || (m && m[1]);
@@ -168,7 +172,7 @@
     const inc = await jget('/rest/v1/chat_friends?select=id&status=eq.pending&addressee=eq.' + uid());
     reqCount = inc.length; setBadge();
     holder.textContent = '';
-    if (!list.length) holder.append(h('div', { class: 'empty' }, h('div', { text: '💬', style: 'font-size:3rem' }), h('p', { text: 'لسه معندكش أصحاب. دوس ＋ وضيف صاحبك برقمه، أو ابعتله رابط الدعوة.' })));
+    if (!list.length) holder.append(h('div', { class: 'empty' }, h('div', { text: '💬', style: 'font-size:3rem' }), h('p', { text: 'لسه معندكش أصحاب. دوس ＋ وضيف صاحبك باسم المستخدم أو رقم الدعوة.' })));
     list.forEach(c => {
       let sub = c.last_at ? (c.last_kind === 'image' ? '📷 صورة' : c.last_kind === 'voice' ? '🎤 رسالة صوتية' : c.last_body) : 'ابدأ المحادثة';
       const tick = c.last_at && c.last_mine ? h('span', { class: 'k', style: 'color:' + (c.last_read ? '#53bdeb' : '#8696a0'), text: c.last_read ? '✓✓ ' : '✓ ' }) : null;
@@ -207,14 +211,14 @@
   function addView(code) {
     const body = h('div', { class: 'body pad' });
     view.append(backBar('إضافة صديق'), body);
-    const inp = h('input', { class: 'fld', placeholder: 'رقم موبايل صاحبك', inputmode: 'tel', dir: 'ltr' });
+    const inp = h('input', { class: 'fld', placeholder: 'اسم المستخدم أو رقم الدعوة', dir: 'ltr', autocapitalize: 'none' });
     const res = h('div');
     const btn = h('button', { class: 'btn', text: 'بحث' });
     async function find(q) {
       res.textContent = '...';
       const r = await rpc('chat_find', { q }); const l = r.ok ? await r.json() : [];
       res.textContent = '';
-      if (!l[0]) { res.append(h('p', { class: 'msg', text: 'مفيش حد بالرقم ده. اطلب منه يسجل في التطبيق الأول.' })); return; }
+      if (!l[0]) { res.append(h('p', { class: 'msg', text: 'مفيش حد بالاسم أو الرقم ده. اتأكد منه أو ابعتله رابط الدعوة.' })); return; }
       const u = l[0];
       const lbl = { me: 'ده حسابك إنت', blocked: 'مش متاح', friends: 'صاحبك بالفعل', sent: 'طلبك مستني الرد', received: 'ده بعتلك طلب. روح تبويب الطلبات.', none: '' }[u.rel];
       const act = u.rel === 'none' ? h('button', { class: 'btn', text: 'إرسال طلب صداقة', on: { click: async function () {
@@ -224,7 +228,7 @@
       } } }) : h('p', { class: 'hint center', text: lbl });
       res.append(h('div', { class: 'center', style: 'margin-top:18px' }, avatar(u.avatar_path, 'big'), h('h3', { text: u.name }), h('p', { class: 'hint', text: u.about }), act));
     }
-    btn.onclick = () => { const q = normPhone(inp.value, '20'); if (q.length < 8) { toast('اكتب الرقم'); return; } find(q); };
+    btn.onclick = () => { const q = inp.value.trim(); if (q.length < 3) { toast('اكتب اسم المستخدم أو رقم الدعوة'); return; } find(q); };
     const link = BASE + '#add=' + ME.code;
     body.append(inp, btn, res, h('hr', { style: 'border:0;border-top:1px solid #eee;margin:22px 0' }),
       h('b', { text: 'ابعت رابط الدعوة بتاعك لصحابك' }), h('p', { class: 'hint small', text: 'لما صاحبك يفتح الرابط ويسجل، هيقدر يبعتلك طلب صداقة.' }),
@@ -233,7 +237,7 @@
         try { if (navigator.share) { await navigator.share({ title: 'ميدو شات', text: 'ضيفني على ميدو شات', url: link }); return; } } catch (e) { return; }
         try { await navigator.clipboard.writeText(link); toast('اتنسخ الرابط'); } catch (e) { toast('انسخ الرابط من الخانة'); }
       } } }));
-    if (code) { inp.value = ''; find(code.toLowerCase()); }
+    if (code) { inp.value = ''; find(String(code).toLowerCase()); }
   }
 
   // ---------- chat ----------
@@ -442,6 +446,7 @@
 
   // ---------- start ----------
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
+  pickSession();
   const hm0 = (location.hash || '').match(/add=([a-z0-9]+)/i);
   if (hm0) sessionStorage.setItem('mc_add', hm0[1]);
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => { });

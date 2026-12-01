@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 48;
+  const APP_V = 49;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -394,9 +394,14 @@
       const atBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 120 || !msgs.childElementCount;
       msgs.textContent = ''; let day = '';
       if (!l.length) msgs.append(h('div', { class: 'chatempty' }, h('div', { class: 'e', text: '👋' }), h('div', { text: G ? 'ابدأ الكلام مع المجموعة' : 'ابدأ الكلام، مفيش رسايل هنا لسه' })));
+      let prev = null;
       for (const m of l) {
-        const d = dayLabel(m.created_at); if (d !== day) { day = d; msgs.append(h('div', { class: 'day', text: d })); }
-        msgs.append(bubble(m));
+        const d = dayLabel(m.created_at); if (d !== day) { day = d; msgs.append(h('div', { class: 'day', text: d })); prev = null; }
+        const b = bubble(m);
+        const newGroup = !prev || prev.sender !== m.sender || (new Date(m.created_at) - new Date(prev.created_at)) > 300000;
+        if (newGroup) b.classList.add('first');
+        prev = m;
+        msgs.append(b);
       }
       if (atBottom) msgs.scrollTop = msgs.scrollHeight;
       if (G) rpc('chat_group_mark_read', { gid }); else if (l.some(m => m.sender === cur && !m.read_at)) rpc('chat_mark_read', { fid: cur });

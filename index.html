@@ -9,13 +9,42 @@
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Mido Chat Ali">
-<link rel="stylesheet" href="style.css?v=37">
+<link rel="stylesheet" href="style.css?v=38">
 </head>
 <body>
 <section id="splash"><img src="icon-512.png" alt=""><h1>Mido Chat Ali</h1></section>
 <main id="auth" hidden></main>
 <div id="shell" hidden><div id="view"></div></div>
-<script src="config.js?v=37"></script>
-<script src="app.js?v=37"></script>
+<script>
+(function () {
+  var done = false;
+  window.__mcReady = function () { done = true; };
+  function bail(msg) {
+    if (done) return;
+    done = true;
+    var s = document.getElementById('splash');
+    if (s) { s.classList.add('out'); s.style.display = 'none'; }
+    var a = document.getElementById('auth');
+    if (a) {
+      a.hidden = false;
+      if (!a.querySelector('.bootfail')) {
+        a.innerHTML = '<div class="bootfail" style="padding:28px 20px;text-align:center;font-family:system-ui,-apple-system,sans-serif">' +
+          '<h2 style="margin:10px 0 6px">مش قادرين نفتح التطبيق</h2>' +
+          '<p style="opacity:.7;margin:0 0 18px;font-size:.9rem">' + (msg || 'حصلت مشكلة في التحميل') + '</p>' +
+          '<button onclick="location.reload(true)" style="padding:12px 22px;border-radius:12px;border:0;background:#f3f3f3;color:#000;font-weight:700;font-size:1rem">جرّب تاني</button>' +
+          '</div>';
+      }
+    }
+  }
+  window.__mcBail = bail;
+  setTimeout(function () { bail('التحميل واخد وقت طويل'); }, 8000);
+  window.addEventListener('error', function (e) {
+    var t = e && e.target;
+    if (t && t.tagName === 'SCRIPT') { bail('مش قادرين نحمّل ملفات التطبيق'); }
+  }, true);
+})();
+</script>
+<script src="config.js?v=38"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>

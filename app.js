@@ -148,10 +148,14 @@
     sessionStorage.removeItem('mc_add');
     if (m) history.replaceState(null, '', location.pathname);
     if (pend) show('add', pend); else show('chats');
-    startCallWatch();
-    startMsgWatch();
+    try { startCallWatch(); } catch (e) { }
+    try { startMsgWatch(); } catch (e) { }
   }
-  const hideSplash = () => $('splash').classList.add('out');
+  const hideSplash = () => {
+    const sp = $('splash');
+    if (sp) { sp.classList.add('out'); sp.style.display = 'none'; }
+    try { if (window.__mcReady) window.__mcReady(); } catch (e) { }
+  };
 
   function stopPoll() { clearInterval(timer); timer = null; if (recState) { cancelRec(); } }
   function poll(fn, ms) { stopPoll(); fn(); timer = setInterval(fn, ms); }

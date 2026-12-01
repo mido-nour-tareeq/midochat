@@ -440,29 +440,41 @@
     sendBtn.style.touchAction = 'none'; sendBtn.style.userSelect = 'none'; sendBtn.style.webkitUserSelect = 'none'; sendBtn.style.webkitTouchCallout = 'none';
     sendBtn.addEventListener('contextmenu', e => e.preventDefault());
     let held = false, sx = 0, sy = 0, away = false, tdown = 0;
+    async function finishRec() {
+      const r = await stopRec(); if (!r) return;
+      const p = await upload(r.blob, r.ext, r.type); if (!p) return toast('مقدرناش نرفع الرسالة الصوتية');
+      if (!(await sendRow({ kind: 'voice', path: p, dur: r.dur }))) await delObj(p);
+    }
+    const recCtl = { send: () => finishRec(), cancel: () => cancelRec() };
     sendBtn.addEventListener('click', () => { if (ta.value.trim()) sendText(); });
     sendBtn.addEventListener('pointerdown', async e => {
       if (ta.value.trim() || recState) return;
       held = true; away = false; sx = e.clientX; sy = e.clientY; tdown = Date.now();
-      try { sendBtn.setPointerCapture(e.pointerId); } catch (x) { }
-      await startRec(sendBtn, box, ta, comp);
-      if (!held && recState) cancelRec();
+      try { e.preventDefault(); } catch (x) { }
+      await startRec(sendBtn, box, ta, comp, recCtl);
     });
-    sendBtn.addEventListener('pointermove', e => {
-      if (!held || !recState) return; const far = Math.hypot(e.clientX - sx, e.clientY - sy) > 90;
-      if (far !== away) { away = far; recState.bar.style.opacity = far ? '.5' : '1'; }
-    });
-    const endHold = async cancel => {
+    const onMove = e => {
+      if (!held || !recState || recState.locked) return;
+      const far = Math.hypot(e.clientX - sx, e.clientY - sy) > 90;
+      if (far !== away) {
+        away = far;
+        const h0 = recState.hint; if (h0) { h0.textContent = far ? 'سيبه هنا للإلغاء' : 'اسحب بعيد للإلغاء'; h0.style.color = far ? '#e74c3c' : ''; }
+      }
+    };
+    const onUp = async () => {
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
       if (!held) return; held = false;
       if (!recState) return;
-      if (cancel || away) { cancelRec(); return; }
-      if (Date.now() - tdown < 700) { cancelRec(); toast('دوس مطولاً واتكلم، وسيب عشان يتبعت'); return; }
-      const r = await stopRec(); if (!r) return;
-      const p = await upload(r.blob, r.ext, r.type); if (!p) return toast('مقدرناش نرفع الرسالة الصوتية');
-      if (!(await sendRow({ kind: 'voice', path: p, dur: r.dur }))) await delObj(p);
+      if (recState.locked) return;
+      if (away) { cancelRec(); return; }
+      if (Date.now() - tdown < 700) { cancelRec(); toast('اضغط مطولاً وسيب عشان يتبعت، أو اقفل 🔒 وسيبها تسجل'); return; }
+      await finishRec();
     };
-    sendBtn.addEventListener('pointerup', () => endHold(false));
-    sendBtn.addEventListener('pointercancel', () => endHold(true));
+    sendBtn.addEventListener('pointerdown', () => {
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', onUp);
+    });
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 700) { e.preventDefault(); sendText(); } });
     poll(load, 2500);
   }
@@ -506,7 +518,7 @@
   const fmtDur = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
 
   // ---------- voice notes ----------
-  async function startRec(btn, box, ta, comp) {
+  async function startRec(btn, box, ta, comp, ctl) {
     if (!navigator.mediaDevices || !window.MediaRecorder) return toast('المتصفح ده مش بيدعم تسجيل الصوت');
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast('اسمح للتطبيق بالميكروفون'); }
@@ -515,11 +527,25 @@
     const mr = new MediaRecorder(stream, type ? { mimeType: type } : {}); const chunks = [];
     mr.ondataavailable = e => e.data.size && chunks.push(e.data);
     mr.start(250);
-    const t0 = Date.now(); const lab = h('span', { text: '0:00' });
-    const bar = h('div', { class: 'recbar' }, h('span', { text: '● بيسجل' }), lab, h('span', { class: 'hint small', style: 'margin-inline-start:auto;font-weight:400', text: 'اسحب بعيد للإلغاء' }));
+    const t0 = Date.now();
+    const lab = h('span', { class: 'rectime', text: '0:00' });
+    const dot = h('span', { class: 'recdot' });
+    const hint = h('span', { class: 'rechint', text: 'اسحب بعيد للإلغاء' });
+    const lockBtn = h('button', { class: 'reclock', text: '🔒', title: 'قفل', on: { click: e => {
+      e.stopPropagation(); if (!recState) return;
+      recState.locked = true; lockBtn.textContent = '🔓'; lockBtn.classList.add('on');
+      hint.textContent = 'مقفول · سجل براحتك'; hint.style.color = '';
+    } } });
+    const delBtn = h('button', { class: 'recx', text: '🗑', title: 'إلغاء', on: { click: e => { e.stopPropagation(); ctl.cancel(); } } });
+    const sndBtn = h('button', { class: 'recsend', text: '➤', title: 'إرسال', on: { click: e => { e.stopPropagation(); ctl.send(); } } });
+    const bar = h('div', { class: 'recbar' }, delBtn, dot, lab, hint, lockBtn, sndBtn);
     box.hidden = true; comp.insertBefore(bar, btn); btn.textContent = '➤'; btn.classList.add('rec');
-    const tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); lab.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (s >= 180) btn.click(); }, 500);
-    recState = { mr, stream, chunks, t0, bar, box, btn, tick, type: mr.mimeType || type || 'audio/webm' };
+    const tick = setInterval(() => {
+      const sec = Math.floor((Date.now() - t0) / 1000);
+      lab.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+      if (sec >= 180) { clearInterval(tick); ctl.send(); }
+    }, 500);
+    recState = { mr, stream, chunks, t0, bar, box, btn, tick, hint, locked: false, type: mr.mimeType || type || 'audio/webm' };
   }
   function cleanupRec() {
     if (!recState) return; const s = recState; recState = null; clearInterval(s.tick);

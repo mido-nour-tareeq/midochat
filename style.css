@@ -143,3 +143,13 @@ input,textarea{font:inherit;color:inherit}
 .stkbtn img{width:100%;height:100%;object-fit:contain}
 .stkbub{background:transparent!important;box-shadow:none!important;padding:2px 4px!important}
 .stk{width:130px;height:130px;object-fit:contain;display:block}
+/* recording bar (WhatsApp style) */
+.recbar{display:flex;align-items:center;gap:8px;flex:1;background:var(--btn2);color:var(--btn2-ink);border-radius:22px;padding:8px 10px;min-height:44px}
+.recdot{width:10px;height:10px;border-radius:50%;background:#e74c3c;animation:recpulse 1.1s infinite}
+@keyframes recpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(.8)}}
+.rectime{font-variant-numeric:tabular-nums;font-weight:700;font-size:.95rem;min-width:44px}
+.rechint{font-size:.78rem;opacity:.75;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.reclock,.recx,.recsend{border:0;background:transparent;font-size:1.05rem;padding:6px;border-radius:50%;line-height:1;color:inherit}
+.reclock.on{background:var(--ink);color:var(--bg)}
+.recsend{background:var(--ink);color:var(--bg);width:34px;height:34px;display:grid;place-items:center}
+.recx{color:#e74c3c}

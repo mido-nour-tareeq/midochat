@@ -176,7 +176,7 @@
       body.append(fabBtn);
     }
     const holder = h('div'); body.prepend(holder);
-    if (tab === 'chats') statusStrip(holder);
+    if (tab === 'chats') { const sh = h('div'); body.prepend(sh); statusStrip(sh); }
     poll(async () => {
       if (tab === 'chats') await loadChats(holder); else await loadReqs(holder);
     }, 4000);

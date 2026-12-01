@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 44;
+  const APP_V = 45;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1480,9 +1480,15 @@
     { id: 'kmedia', name: 'Kmedia Production', ch: 'UCF88Atx-tqGKJVHRLm7ZZ3g', tags: ['comedy'] },
     { id: 'henedy', name: 'محمد هنيدي', ch: 'UCYAXgBkhnPIXvKDwpVf9-NA', tags: ['comedy'] },
     { id: 'tvplus', name: 'TV Plus Drama', ch: 'UCuDiYllwdZFcjqGD1bkm1kw', tags: ['comedy'] },
-    { id: 'gdev', name: 'Google Developers', ch: 'UC_x5XG1OV2P6uZZ5FSM9Ttw', tags: ['tech'] }
+    { id: 'gdev', name: 'Google Developers', ch: 'UC_x5XG1OV2P6uZZ5FSM9Ttw', tags: ['tech'] },
+    { id: 'adl', name: 'العدل جروب', ch: 'UCk554VGjGrZsLBUPW11cC7A', tags: ['drama'] },
+    { id: 'synergy', name: 'Synergy - تامر مرسي', ch: 'UCmgbOjLSiYzGJ7GNSnNJLXA', tags: ['drama'] },
+    { id: 'karara', name: 'أمير كرارة', ch: 'UC1NReWqScnQ4sJUsYwRp9ug', tags: ['drama'] },
+    { id: 'elawady', name: 'أحمد العوضي', ch: 'UCJBxRM4FpdMF1xEPBCNX8cg', tags: ['drama'] },
+    { id: 'mbcmasr', name: 'MBC مصر', ch: 'UCnFKsbAof9fRv614I4wJX_w', tags: ['drama'] },
+    { id: 'ontv', name: 'ON', ch: 'UCpuCos88YFmYxjHamHhEJhA', tags: ['drama'] }
   ];
-  const VCATS = [['', 'الكل'], ['comedy', 'كوميديا'], ['ahly', 'الأهلي'], ['zamalek', 'الزمالك'], ['egypt', 'الدوري المصري'], ['epl', 'الدوري الإنجليزي'], ['tech', 'تكنولوجيا']];
+  const VCATS = [['', 'الكل'], ['drama', 'رمضان/مسلسلات'], ['comedy', 'كوميديا'], ['ahly', 'الأهلي'], ['zamalek', 'الزمالك'], ['egypt', 'الدوري المصري'], ['epl', 'الدوري الإنجليزي'], ['tech', 'تكنولوجيا']];
   const dec = t => String(t || '').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
   const ytId = l => { const m = String(l || '').match(/[?&]v=([A-Za-z0-9_-]{6,})/); return m ? m[1] : ''; };
 

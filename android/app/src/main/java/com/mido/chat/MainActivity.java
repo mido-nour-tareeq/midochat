@@ -51,11 +51,16 @@ public class MainActivity extends Activity {
             public void onPermissionRequest(final PermissionRequest req) {
                 runOnUiThread(new Runnable() {
                     public void run() {
-                        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+                        boolean cam = checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED;
+                        if (mic && cam) {
                             req.grant(req.getResources());
                         } else {
                             pending = req;
-                            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 9);
+                            java.util.ArrayList<String> need = new java.util.ArrayList<>();
+                            if (!mic) need.add(Manifest.permission.RECORD_AUDIO);
+                            if (!cam) need.add(Manifest.permission.CAMERA);
+                            requestPermissions(need.toArray(new String[0]), 9);
                         }
                     }
                 });

@@ -904,7 +904,7 @@
       ),
       head('التطبيق'),
       card(
-        row('الإصدار', 'Mido Chat Ali', h('span', { text: '1.2' })),
+        row('الإصدار', 'Mido Chat Ali', h('span', { text: '1.3' })),
         window.SnapNative ? row('التطبيق', 'انت شغال من تطبيق أندرويد ✅', null) : row('حمّل التطبيق', 'نسخة أندرويد (APK)', h('span', { text: '‹' }), () => { location.href = 'https://github.com/mido-nour-tareeq/midochat/releases/latest/download/midochat.apk'; })
       ),
       head('خروج وحذف'),
@@ -912,7 +912,7 @@
         row('تسجيل خروج', null, null, async () => { save(null); ME = null; location.hash = ''; location.reload(); }),
         row('حذف حسابي نهائيا', 'هيتمسح كل حاجة ومفيش رجوع', null, delAccount, 'red')
       ),
-      h('p', { class: 'hint small center', style: 'padding:18px 0 26px', text: 'Mido Chat Ali · النسخة 1.2 · المكالمات لسه مش موجودة' })
+      h('p', { class: 'hint small center', style: 'padding:18px 0 26px', text: 'Mido Chat Ali · النسخة 1.3 · المكالمات تجريبية' })
     );
     if (pushSw) pushState().then(on => { if (pushSw.isConnected) { pushSw.classList.toggle('on', !!on); pushSw.setAttribute('aria-pressed', on ? 'true' : 'false'); } });
   }

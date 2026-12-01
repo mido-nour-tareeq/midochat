@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 64;
+  const APP_V = 65;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1793,7 +1793,7 @@
       if (!rows.length) { list.append(h('p', { class: 'hint small center', style: 'padding:16px', text: NILE.length ? 'مفيش قناة بالاسم ده.' : 'دليل الترددات مش متحمّل دلوقتي.' })); return; }
       rows.slice(0, 60).forEach(r => list.append(h('div', { class: 'row' },
         h('div', { class: 'av aiav', text: '📡' }),
-        h('div', { class: 'sp' }, h('b', { text: r[0] }), h('div', { class: 'sub', text: r[2] + ' ' + r[3] + ' · SR ' + r[4] + ' · ' + r[6] })))));
+        h('div', { class: 'sp' }, h('b', { text: r[0] }), h('div', { class: 'sub', text: r[2] + ' ' + r[3] + ' · SR ' + r[4] }), h('div', { class: 'sub', style: 'opacity:.65', text: r[6] })))));
       if (rows.length > 60) list.append(h('p', { class: 'hint small center', style: 'padding:8px', text: 'ظهر أول 60 قناة من ' + rows.length + '. اكتب في البحث يقلّ.' }));
     };
     q.addEventListener('input', drawList);

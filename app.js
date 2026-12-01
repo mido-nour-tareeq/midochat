@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 45;
+  const APP_V = 46;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1485,8 +1485,8 @@
     { id: 'synergy', name: 'Synergy - تامر مرسي', ch: 'UCmgbOjLSiYzGJ7GNSnNJLXA', tags: ['drama'] },
     { id: 'karara', name: 'أمير كرارة', ch: 'UC1NReWqScnQ4sJUsYwRp9ug', tags: ['drama'] },
     { id: 'elawady', name: 'أحمد العوضي', ch: 'UCJBxRM4FpdMF1xEPBCNX8cg', tags: ['drama'] },
-    { id: 'mbcmasr', name: 'MBC مصر', ch: 'UCnFKsbAof9fRv614I4wJX_w', tags: ['drama'] },
-    { id: 'ontv', name: 'ON', ch: 'UCpuCos88YFmYxjHamHhEJhA', tags: ['drama'] }
+    { id: 'mbcmasr', name: 'MBC مصر', ch: 'UCnFKsbAof9fRv614I4wJX_w', tags: [] },
+    { id: 'ontv', name: 'ON', ch: 'UCpuCos88YFmYxjHamHhEJhA', tags: [] }
   ];
   const VCATS = [['', 'الكل'], ['drama', 'رمضان/مسلسلات'], ['comedy', 'كوميديا'], ['ahly', 'الأهلي'], ['zamalek', 'الزمالك'], ['egypt', 'الدوري المصري'], ['epl', 'الدوري الإنجليزي'], ['tech', 'تكنولوجيا']];
   const dec = t => String(t || '').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');

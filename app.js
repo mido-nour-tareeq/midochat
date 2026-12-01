@@ -619,7 +619,7 @@
             if (r2.ok) { this.textContent = 'اتبعت'; toast('اتبعت طلب الصداقة'); } else { this.disabled = false; toast('مقدرناش نبعت الطلب'); }
           } } }) : h('span', { class: 'hint small', text: lbl[u.rel] || '' });
         list.append(h('div', { class: 'row' }, avatar(u.avatar_path),
-          h('div', { class: 'sp' }, h('b', { text: u.name }), h('div', { class: 'sub', text: u.username ? '@' + u.username : 'على Mido Chat Ali' })), act));
+          h('div', { class: 'sp' }, h('b', { text: u.name }), h('div', { class: 'sub', dir: 'ltr', style: 'text-align:right', text: u.username ? '@' + u.username : 'Mido Chat Ali' })), act));
       });
     }
     q.oninput = () => { clearTimeout(tm); tm = setTimeout(load, 350); };

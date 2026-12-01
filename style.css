@@ -371,3 +371,6 @@ input,textarea{font:inherit;color:inherit}
 .body .chips button{flex:none}
 .body .row .sp{min-width:0}
 .body .row .sp .sub{white-space:normal;overflow-wrap:anywhere}
+.body .fld{box-sizing:border-box;max-width:100%}
+.body .chips{max-width:100%;overflow:hidden}
+.body .row .sp b,.body .row .sp .sub{max-width:100%}

@@ -539,7 +539,7 @@
     const delBtn = h('button', { class: 'recx', text: '🗑', title: 'إلغاء', on: { click: e => { e.stopPropagation(); ctl.cancel(); } } });
     const sndBtn = h('button', { class: 'recsend', text: '➤', title: 'إرسال', on: { click: e => { e.stopPropagation(); ctl.send(); } } });
     const bar = h('div', { class: 'recbar' }, delBtn, dot, lab, hint, lockBtn, sndBtn);
-    box.hidden = true; comp.insertBefore(bar, btn); btn.textContent = '➤'; btn.classList.add('rec');
+    box.hidden = true; (btn.parentNode || comp).insertBefore(bar, btn); btn.textContent = '➤'; btn.classList.add('rec');
     const tick = setInterval(() => {
       const sec = Math.floor((Date.now() - t0) / 1000);
       lab.textContent = Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');

@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 52;
+  const APP_V = 53;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1715,6 +1715,7 @@
     draw('');
   }
   async function quranRead(n) {
+    view.replaceChildren();
     const body = h('div', { class: 'body qbody' });
     const title = h('h1', { text: 'السورة ' + n, style: 'font-size:1rem' });
     view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('quran') } }), title), body, bottomNav());

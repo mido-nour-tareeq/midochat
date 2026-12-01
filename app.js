@@ -19,7 +19,7 @@
       else if (k === 'text') e.textContent = v;
       else if (v !== undefined && v !== null && v !== false) e.setAttribute(k, v === true ? '' : v);
     });
-    kids.flat().forEach(k => k != null && e.append(k));
+    kids.flat(Infinity).forEach(k => k != null && e.append(k));
     return e;
   }
   const toast = t => { const d = h('div', { class: 'toast', text: t }); document.body.append(d); setTimeout(() => d.remove(), 2800); };

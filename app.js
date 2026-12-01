@@ -152,6 +152,7 @@
     if (t === 'add') return addView(arg);
     if (t === 'settings') return settingsView();
     if (t === 'chat') return chatView(arg);
+    if (t === 'ai') return aiView();
   }
   let reqCount = 0;
   function topBar() {
@@ -181,6 +182,8 @@
     reqCount = inc.length; setBadge();
     holder.textContent = '';
     if (!list.length) holder.append(h('div', { class: 'empty' }, h('div', { text: '💬', style: 'font-size:3rem' }), h('p', { text: 'لسه معندكش أصحاب. دوس ＋ وضيف صاحبك باسم المستخدم أو رقم الدعوة.' })));
+    holder.append(h('div', { class: 'row', on: { click: () => show('ai') } }, h('div', { class: 'av aiav', text: '🤖' }),
+      h('div', { class: 'sp' }, h('b', { text: 'AI Mido' }), h('div', { class: 'sub', text: 'مساعدك الذكي. اسأله في أي حاجة' }))));
     list.forEach(c => {
       let sub = c.last_at ? (c.last_kind === 'image' ? '📷 صورة' : c.last_kind === 'voice' ? '🎤 رسالة صوتية' : c.last_body) : 'ابدأ المحادثة';
       const tick = c.last_at && c.last_mine ? h('span', { class: 'k', style: 'color:' + (c.last_read ? '#53bdeb' : '#8696a0'), text: c.last_read ? '✓✓ ' : '✓ ' }) : null;
@@ -399,6 +402,40 @@
       await api('/rest/v1/chat_friends?or=(and(requester.eq.' + uid() + ',addressee.eq.' + id + '),and(requester.eq.' + id + ',addressee.eq.' + uid() + '))', { method: 'DELETE' });
       show('chats');
     });
+  }
+
+  // ---------- AI Mido ----------
+  function aiView() {
+    const msgs = h('div', { class: 'msgs' });
+    const ta = h('textarea', { rows: 1, placeholder: 'اسأل AI Mido' });
+    const sendBtn = h('button', { class: 'send', text: '➤' });
+    const comp = h('div', { class: 'comp' }, h('div', { class: 'box' }, ta), sendBtn);
+    const clr = h('button', { text: '🗑', title: 'مسح المحادثة', on: { click: () => menu([['مسح كل المحادثة مع AI Mido', async () => { await api('/rest/v1/chat_ai_messages?user_id=eq.' + uid(), { method: 'DELETE' }); msgs.textContent = ''; add('ai', 'اتمسحت المحادثة. اسألني في أي حاجة 👋'); }, true]]) } });
+    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('chats') } }), h('div', { class: 'av aiav', text: '🤖', style: 'width:38px;height:38px' }), h('h1', { text: 'AI Mido', style: 'font-size:1.05rem' }), clr),
+      h('div', { id: 'chatbg', style: 'flex:1;display:flex;flex-direction:column;min-height:0' }, msgs), comp);
+    function add(role, text) {
+      const b = h('div', { class: 'bub ' + (role === 'user' ? 'me' : 'them') }, h('div', { text }));
+      msgs.append(b); msgs.scrollTop = msgs.scrollHeight; return b;
+    }
+    (async () => {
+      const l = (await jget('/rest/v1/chat_ai_messages?select=role,body&order=id.desc&limit=60')).reverse();
+      if (!l.length) add('ai', 'أهلاً! أنا AI Mido 🤖 اسألني في المذاكرة أو أي حاجة. (فيه حد أقصى ٤٠ رسالة في اليوم)');
+      l.forEach(m => add(m.role, m.body));
+    })();
+    let busy = false;
+    async function send() {
+      const t = ta.value.trim(); if (!t || busy) return; busy = true; ta.value = ''; ta.style.height = 'auto';
+      add('user', t); const w = add('ai', '...');
+      try {
+        const r = await api('/functions/v1/ai', { method: 'POST', body: JSON.stringify({ text: t }) });
+        const j = await r.json().catch(() => ({}));
+        w.firstChild.textContent = r.ok ? j.reply : (j.error === 'limit' ? 'خلصت رسايلك النهاردة (٤٠). كلمني بكرة 🌙' : 'حصلت مشكلة. جرب تاني كمان شوية.');
+      } catch (e) { w.firstChild.textContent = 'مفيش اتصال. جرب تاني.'; }
+      msgs.scrollTop = msgs.scrollHeight; busy = false;
+    }
+    sendBtn.onclick = send;
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 700) { e.preventDefault(); send(); } });
+    ta.addEventListener('input', () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; });
   }
 
   // ---------- push ----------

@@ -365,3 +365,9 @@ input,textarea{font:inherit;color:inherit}
 .bnav button{padding:6px 2px;font-size:.68rem;white-space:nowrap}
 .bnav button .i{font-size:1.25rem}
 .lvopen{margin-top:8px;border-top:1px solid var(--line)}
+
+/* live directory: keep chips inside the screen */
+.body .chips{flex-wrap:wrap;overflow:visible;white-space:normal;max-width:100%}
+.body .chips button{flex:none}
+.body .row .sp{min-width:0}
+.body .row .sp .sub{white-space:normal;overflow-wrap:anywhere}

@@ -76,8 +76,11 @@
     const msg = h('p', { class: 'msg' });
     const go = h('button', { class: 'btn g', text: 'الدخول بحساب جوجل' });
     go.onclick = () => {
-      const red = location.origin + location.pathname;
-      location.href = C.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(red);
+      const inApp = !!window.SnapNative;
+      const red = inApp ? 'com.mido.chat://auth' : location.origin + location.pathname;
+      const url = C.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(red);
+      if (inApp && window.SnapNative.openGoogle) { window.SnapNative.openGoogle(url); return; }
+      location.href = url;
     };
     a.append(h('img', { class: 'logo', src: 'icon-192.png', alt: '' }), h('h2', { class: 'center', text: 'ميدو شات' }),
       h('p', { class: 'hint center', text: 'ادخل بحساب جوجل بتاعك' }), go, msg,

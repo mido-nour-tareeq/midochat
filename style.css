@@ -299,28 +299,28 @@ input,textarea{font:inherit;color:inherit}
 .bub.first.me{border-start-end-radius:16px}
 .bub.first.them{border-start-start-radius:16px}
 
-/* ---------- WhatsApp-style chat ---------- */
-.wa{background-color:#efeae2!important;background-image:radial-gradient(rgba(0,0,0,.05) 1px,transparent 1px)!important;background-size:20px 20px!important}
-.wa .bub{box-shadow:0 1px .5px rgba(0,0,0,.13);color:#111b21}
-.wa .bub.them{background:#ffffff}
-.wa .bub.me{background:#d9fdd3}
-.wa .bub .t{color:#667781;opacity:1}
-.wa .bub .t .k{color:#667781;opacity:1}
+/* ---------- WhatsApp-style chat (dark) ---------- */
+.wa{background-color:#000!important;background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px)!important;background-size:20px 20px!important}
+.wa .bub{box-shadow:0 1px 1px rgba(0,0,0,.45);color:#e9edef}
+.wa .bub.them{background:#202c33;color:#e9edef}
+.wa .bub.me{background:#005c4b;color:#e9edef}
+.wa .bub .t{color:#8696a0;opacity:1}
+.wa .bub .t .k{color:#8696a0;opacity:1}
 .wa .bub .t .k.r{color:#53bdeb}
-.wa .day{background:#ffffff;color:#54656f;box-shadow:0 1px .5px rgba(0,0,0,.13)}
-.wa .chatempty{color:#54656f}
-.wa .rchips span{background:#fff;color:#111b21}
-.wa-top{background:#f0f2f5!important;color:#111b21!important;border-bottom:0;box-shadow:0 1px 2px rgba(0,0,0,.12)}
-.wa-top button{color:#54656f!important}
-.wa-top h1{color:#111b21}
-.wa-top .hint.small{color:#667781}
-.wa-comp{background:#f0f2f5!important;border-top:0}
-.wa-comp .box{background:#ffffff!important;border:0;box-shadow:0 1px 1px rgba(0,0,0,.08)}
-.wa-comp textarea{color:#111b21}
-.wa-comp textarea::placeholder{color:#8a9199}
-.wa-comp .ic{color:#54656f}
+.wa .day{background:#182229;color:#8696a0;box-shadow:none}
+.wa .chatempty{color:#8696a0}
+.wa .rchips span{background:#202c33;color:#e9edef}
+.wa-top{background:#0b141a!important;color:#e9edef!important;border-bottom:0;box-shadow:0 1px 2px rgba(0,0,0,.55)}
+.wa-top button{color:#aebac1!important}
+.wa-top h1{color:#e9edef}
+.wa-top .hint.small{color:#8696a0}
+.wa-comp{background:#0b141a!important;border-top:0}
+.wa-comp .box{background:#202c33!important;border:0;box-shadow:none}
+.wa-comp textarea{color:#e9edef}
+.wa-comp textarea::placeholder{color:#8696a0}
+.wa-comp .ic{color:#aebac1}
 .wa-comp .send{background:#00a884!important;color:#fff!important}
-.wa-comp .recbar{background:#ffffff;color:#e53935;border:0}
+.wa-comp .recbar{background:#202c33;color:#f15c6d;border:0}
 
 /* ---------- quran ---------- */
 .qnum{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font-size:.8rem;font-weight:700;flex:none}

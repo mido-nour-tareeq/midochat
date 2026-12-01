@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>الدخول - Mido Chat Ali</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--bg:#fff;--ink:#000;--mut:#6b6b6b;--btn2:#f0f0f0}
+  @media (prefers-color-scheme: dark){:root{--bg:#0b0b0b;--ink:#fff;--mut:#9a9a9a;--btn2:#1c1c1c}}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:16px;padding:28px;background:var(--bg);color:var(--ink);
+    font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;text-align:center}
+  img.logo{width:96px;height:96px;border-radius:24px}
+  h1{font-size:1.4rem;margin:0}
+  p{color:var(--mut);margin:0;line-height:1.8;max-width:22rem}
+  a.btn{display:block;width:100%;max-width:22rem;padding:15px 20px;border-radius:16px;text-decoration:none;
+    background:var(--ink);color:var(--bg);font-weight:700;font-size:1.05rem}
+  a.sec{background:var(--btn2);color:var(--ink)}
+  .hide{display:none}
+</style>
+</head>
+<body>
+  <img class="logo" src="icon-512.png" alt="">
+  <h1>Mido Chat Ali</h1>
+  <p id="msg">جاري تجهيز الدخول...</p>
+  <a id="open" class="btn hide" href="#">افتح التطبيق وكمّل الدخول</a>
+  <a id="web" class="btn sec hide" href="#">الدخول على المتصفح بدل كده</a>
+  <p id="hint" class="hide" style="font-size:.85rem">لو التطبيق مش عندك، استخدم زر المتصفح فوق.</p>
+<script>
+(function(){
+  var h = location.hash || '';
+  var p = new URLSearchParams(h.replace(/^#/, ''));
+  var at = p.get('access_token'), rt = p.get('refresh_token');
+  var msg = document.getElementById('msg');
+  var open = document.getElementById('open');
+  var web = document.getElementById('web');
+  var hint = document.getElementById('hint');
+  if (!at) {
+    msg.textContent = 'مفيش جلسة دخول هنا. افتح التطبيق وجرب تدخل تاني.';
+    web.classList.remove('hide');
+    web.href = 'https://mido-nour-tareeq.github.io/midochat/';
+    return;
+  }
+  open.href = 'com.mido.chat://auth' + h;
+  web.href = 'https://mido-nour-tareeq.github.io/midochat/' + h;
+  msg.textContent = 'خلصت خطوة جوجل. دوس الزرار تحت عشان تكمل جوه التطبيق.';
+  open.classList.remove('hide');
+  web.classList.remove('hide');
+  hint.classList.remove('hide');
+  try { open.click(); } catch (e) {}
+})();
+</script>
+</body>
+</html>

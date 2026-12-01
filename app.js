@@ -81,7 +81,7 @@
     const go = h('button', { class: 'btn g', text: 'الدخول بحساب جوجل' });
     go.onclick = () => {
       const inApp = !!window.SnapNative;
-      const red = inApp ? 'com.mido.chat://auth' : location.origin + location.pathname;
+      const red = inApp ? (location.origin + location.pathname.replace(/[^/]*$/, '') + 'auth.html') : location.origin + location.pathname;
       const url = C.url + '/auth/v1/authorize?provider=google&redirect_to=' + encodeURIComponent(red);
       if (inApp && window.SnapNative.openGoogle) { window.SnapNative.openGoogle(url); return; }
       location.href = url;

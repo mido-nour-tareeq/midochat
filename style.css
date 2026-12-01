@@ -360,3 +360,7 @@ input,textarea{font:inherit;color:inherit}
 .astat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center}
 .astat b{display:block;font-size:1.25rem}
 .astat span{font-size:.72rem;color:var(--mut)}
+
+/* 6 bottom tabs */
+.bnav button{padding:6px 2px;font-size:.68rem;white-space:nowrap}
+.bnav button .i{font-size:1.25rem}

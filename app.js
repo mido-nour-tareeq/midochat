@@ -79,6 +79,14 @@
     const a = $('auth'); a.hidden = false; $('shell').hidden = true; a.textContent = '';
     const msg = h('p', { class: 'msg' });
     const go = h('button', { class: 'btn g', text: 'الدخول بحساب جوجل' });
+    const codeBtn = h('button', { class: 'btn sec', text: 'عندي كود دخول من المتصفح', on: { click: async () => {
+      const c = prompt('اكتب الكود اللي ظهرلك في المتصفح'); if (!c) return;
+      const r = await fetch(C.url + '/rest/v1/rpc/chat_login_code_claim', { method: 'POST', headers: { apikey: C.key, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: c }) });
+      if (!r.ok) return toast('الكود غلط أو انتهت صلاحيته');
+      const rt = await r.json();
+      if (typeof rt !== 'string' || !rt) return toast('الكود غلط أو انتهت صلاحيته');
+      save({ refresh_token: rt, expires_at: 0 }); location.reload();
+    } } });
     go.onclick = () => {
       const inApp = !!window.SnapNative;
       const red = inApp ? (location.origin + location.pathname.replace(/[^/]*$/, '') + 'auth.html') : location.origin + location.pathname;
@@ -87,7 +95,7 @@
       location.href = url;
     };
     a.append(...[h('img', { class: 'logo', src: 'icon-192.png', alt: '' }), h('h2', { class: 'center', text: 'Mido Chat Ali' }),
-      h('p', { class: 'hint center', text: 'ادخل بحساب جوجل بتاعك' }), go, msg,
+      h('p', { class: 'hint center', text: 'ادخل بحساب جوجل بتاعك' }), go, window.SnapNative ? codeBtn : null, msg,
       window.SnapNative ? null : h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: 'https://github.com/mido-nour-tareeq/midochat/releases/latest/download/midochat.apk', text: 'حمّل التطبيق' }),
       window.SnapNative ? null : h('div', { class: 'warn', style: 'line-height:1.9' }, h('b', { text: 'للآيفون 📱' }), h('div', { text: '١. افتح الموقع في سفاري.' }), h('div', { text: '٢. دوس على زر المشاركة (المربع اللي فيه سهم لفوق).' }), h('div', { text: '٣. اختار «إضافة إلى الشاشة الرئيسية» ثم «إضافة».' }), h('div', { text: '٤. افتح Mido Chat Ali من الأيقونة اللي على الشاشة. كده بيشتغل زي التطبيق وبتوصلك الإشعارات.' })),
       h('div', { class: 'warn', text: 'التسجيل بحساب جوجل بس، عشان نتأكد إن الإيميل بتاعك. مفيش باسورد ومفيش كود SMS. بعد الدخول هتختار اسم مستخدم تقدر صحابك يضيفوك بيه.' }),
@@ -200,12 +208,12 @@
     const all = list.map(c => ({ c, t: c.last_at || '' })).concat(glist.map(g => ({ g, t: g.last_at || '' }))).sort((x, y) => (y.t > x.t ? 1 : -1));
     all.forEach(({ c, g }) => {
       if (g) {
-        const gs = g.last_at && g.last_body !== null && g.last_kind ? ((g.last_sender ? g.last_sender + ': ' : '') + (g.last_kind === 'image' ? '📷 صورة' : g.last_kind === 'voice' ? '🎤 رسالة صوتية' : g.last_body)) : 'مجموعة جديدة';
+        const gs = g.last_at && g.last_body !== null && g.last_kind ? ((g.last_sender ? g.last_sender + ': ' : '') + (g.last_kind === 'image' ? '📷 صورة' : g.last_kind === 'voice' ? '🎤 رسالة صوتية' : g.last_kind === 'sticker' ? '😊 ملصق' : g.last_body)) : 'مجموعة جديدة';
         box.append(h('div', { class: 'row', on: { click: () => show('group', g) } }, h('div', { class: 'av aiav', text: '👥' }), h('div', { class: 'sp' }, h('b', { text: g.name }), h('div', { class: 'sub', text: gs })),
           h('div', { class: 'meta' }, h('div', { text: g.last_kind ? listTime(g.last_at) : '' }), g.unread ? h('span', { class: 'u', text: g.unread }) : null)));
         return;
       }
-      let sub = c.last_at ? (c.last_kind === 'image' ? '📷 صورة' : c.last_kind === 'voice' ? '🎤 رسالة صوتية' : c.last_body) : 'ابدأ المحادثة';
+      let sub = c.last_at ? (c.last_kind === 'image' ? '📷 صورة' : c.last_kind === 'voice' ? '🎤 رسالة صوتية' : c.last_kind === 'sticker' ? '😊 ملصق' : c.last_body) : 'ابدأ المحادثة';
       const tick = c.last_at && c.last_mine ? h('span', { class: 'k', style: 'color:' + (c.last_read ? '#53bdeb' : '#8696a0'), text: c.last_read ? '✓✓ ' : '✓ ' }) : null;
       box.append(h('div', { class: 'row', on: { click: () => show('chat', c) } }, avatar(c.avatar_path),
         h('div', { class: 'sp' }, h('b', { text: c.name }), h('div', { class: 'sub' }, tick, sub)),
@@ -287,8 +295,12 @@
     const ta = h('textarea', { rows: 1, placeholder: 'اكتب رسالة' });
     const sendBtn = h('button', { class: 'send', text: '🎤' });
     const fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true });
-    const box = h('div', { class: 'box' }, ta, h('button', { class: 'ic', text: '📎', on: { click: () => fileIn.click() } }));
-    const comp = h('div', { class: 'comp' }, box, sendBtn, fileIn);
+    const STICKERS = ['smile', 'laugh', 'love', 'sad', 'angry', 'sleepy', 'wow', 'cool', 'ok'];
+    const stkPanel = h('div', { class: 'stkpanel', hidden: true });
+    STICKERS.forEach(id => stkPanel.append(h('button', { class: 'stkbtn', on: { click: () => sendSticker(id) } }, h('img', { src: 'stickers/' + id + '.png', alt: id, loading: 'lazy' }) )));
+    const stkBtn = h('button', { class: 'ic', text: '😊', title: 'ملصقات', on: { click: () => { stkPanel.hidden = !stkPanel.hidden; } } });
+    const box = h('div', { class: 'box' }, ta, stkBtn, h('button', { class: 'ic', text: '📎', on: { click: () => fileIn.click() } }));
+    const comp = h('div', { class: 'comp', style: 'flex-direction:column;align-items:stretch' }, stkPanel, h('div', { style: 'display:flex;align-items:flex-end;gap:6px' }, box, sendBtn), fileIn);
     const tsub = h('div', { class: 'hint small', style: 'height:1em;font-size:.75rem' });
     const menuBtn = h('button', { text: '⋮', on: { click: () => G ? menu([['أعضاء المجموعة', showMembers], ['إضافة أعضاء', addMembers], ['تغيير الخلفية', () => wallPicker()], ['مغادرة المجموعة', () => menu2('تغادر المجموعة؟', 'مش هتقدر تشوف رسايلها تاني.', 'مغادرة', async () => { await rpc('chat_group_leave', { gid }); show('chats'); }), true]]) : menu([['تغيير الخلفية', () => wallPicker()], ['حظر ' + fname, () => blockUser(cur, fname), true], ['إبلاغ عن ' + fname, () => reportUser(cur, fname), true], ['حذف الصداقة', () => unfriend(cur), true]]) } });
     view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('chats') } }), (G ? h('div', { class: 'av aiav', text: '👥' }) : avatar(fav, '')), h('div', { style: 'flex:1;min-width:0' }, h('h1', { text: fname, style: 'font-size:1.05rem' }), tsub), menuBtn), wrap, comp);
@@ -337,11 +349,21 @@
       if (atBottom) msgs.scrollTop = msgs.scrollHeight;
       if (G) rpc('chat_group_mark_read', { gid }); else if (l.some(m => m.sender === cur && !m.read_at)) rpc('chat_mark_read', { fid: cur });
     }
+    async function sendSticker(id) {
+      stkPanel.hidden = true;
+      const payload = G ? { group_id: gid, kind: 'sticker', body: id } : { recipient: cur, kind: 'sticker', body: id };
+      const r = await api(G ? '/rest/v1/chat_group_messages' : '/rest/v1/chat_messages', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(payload) });
+      if (!r.ok) return toast('مقدرناش نبعت الملصق');
+      lastKey = ''; load();
+    }
     function bubble(m) {
       const mine = m.sender === uid();
       const b = h('div', { class: 'bub ' + (mine ? 'me' : 'them') });
       if (G && !mine) b.append(h('div', { style: 'font-size:.78rem;font-weight:700;opacity:.85', text: (members[m.sender] && members[m.sender].name) || 'عضو' }));
-      if (m.kind === 'image') {
+      if (m.kind === 'sticker') {
+        b.className = 'bub ' + (mine ? 'me' : 'them') + ' stkbub';
+        b.append(h('img', { class: 'stk', src: 'stickers/' + m.body + '.png', alt: 'ملصق' }));
+      } else if (m.kind === 'image') {
         const im = h('img', { class: 'pic', alt: '' }); b.append(im);
         media(m.path, 'chat').then(u => { if (u) { im.src = u; im.onclick = () => { const v = h('div', { class: 'viewer' }, h('img', { src: u }), h('button', { text: '✕', on: { click: () => v.remove() } })); document.body.append(v); }; } });
         if (m.body) b.append(h('div', { text: m.body }));

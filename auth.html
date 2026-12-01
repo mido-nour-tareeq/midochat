@@ -26,6 +26,11 @@
   <h1>Mido Chat Ali</h1>
   <p id="msg">جاري تجهيز الدخول...</p>
   <a id="open" class="btn hide" href="#">افتح التطبيق وكمّل الدخول</a>
+  <div id="codewrap" class="hide" style="width:100%;max-width:22rem">
+    <p style="margin:6px 0 4px">أو اكتب الكود ده جوه التطبيق:</p>
+    <div id="code" style="font-size:2rem;font-weight:800;letter-spacing:.18em;padding:14px;border:2px dashed currentColor;border-radius:14px"></div>
+    <p style="font-size:.85rem;margin-top:8px">افتح Mido Chat Ali، دوس «عندي كود دخول»، واكتب الكود. صالح ١٠ دقايق.</p>
+  </div>
   <a id="web" class="btn sec hide" href="#">الدخول على المتصفح بدل كده</a>
   <p id="hint" class="hide" style="font-size:.85rem">لو التطبيق مش عندك، استخدم زر المتصفح فوق.</p>
 <script>
@@ -50,6 +55,22 @@
   web.classList.remove('hide');
   hint.classList.remove('hide');
   try { open.click(); } catch (e) {}
+  // also mint a short one-time code so the app can sign in even if the app link is blocked
+  (async function(){
+    try{
+      var C = { url: 'https://rabfrxrnduavmfzhfema.supabase.co', key: 'sb_publishable_7J0ZPkbf0NS7A7Jg6LF20Q_l-KulvWV' };
+      var res = await fetch(C.url + '/rest/v1/rpc/chat_login_code_create', {
+        method: 'POST',
+        headers: { apikey: C.key, Authorization: 'Bearer ' + at, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_refresh: rt || '' })
+      });
+      if (!res.ok) return;
+      var code = await res.json();
+      if (typeof code !== 'string' || !code) return;
+      document.getElementById('code').textContent = code;
+      document.getElementById('codewrap').classList.remove('hide');
+    }catch(e){}
+  })();
 })();
 </script>
 </body>

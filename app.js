@@ -171,7 +171,7 @@
     const body = h('div', { class: 'body' });
     view.append(topBar(), body, bottomNav());
     if (tab === 'chats') {
-      body.append(h('button', { class: 'fab', text: '＋', on: { click: () => show('people') } }));
+      body.append(h('button', { class: 'fab', title: 'محادثة جديدة', 'aria-label': 'محادثة جديدة', on: { click: () => show('people') } }, h('svg', { width: '26', height: '26', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round' }, h('path', { d: 'M12 5v14' }), h('path', { d: 'M5 12h14' }))));
     }
     const holder = h('div'); body.prepend(holder);
     poll(async () => {
@@ -602,6 +602,7 @@
     const q = h('input', { class: 'fld', placeholder: 'دوّر بالاسم أو اسم المستخدم', autocapitalize: 'none' });
     const list = h('div');
     body.append(h('p', { class: 'hint small', text: 'كل اللي عملوا حساب في Mido Chat Ali. ابعت طلب صداقة لأي حد، وأول ما يقبل تقدر تكلمه.' }), q, list);
+    body.append(h('button', { class: 'btn sec', text: '👥 مجموعة جديدة', on: { click: () => show('newgroup') } }));
     let tm = null;
     async function load() {
       const term = q.value.trim();

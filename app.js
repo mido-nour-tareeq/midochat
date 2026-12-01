@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 49;
+  const APP_V = 50;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -339,7 +339,7 @@
     const members = {}; let myAdmin = false;
     const ghKey = 'mc_gh_' + gid; const ghGet = () => { try { return JSON.parse(localStorage.getItem(ghKey) || '[]'); } catch (e) { return []; } };
     const msgs = h('div', { class: 'msgs' });
-    const wrap = h('div', { id: 'chatbg', style: 'flex:1;display:flex;flex-direction:column;min-height:0' }, msgs);
+    const wrap = h('div', { id: 'chatbg', class: 'wa', style: 'flex:1;display:flex;flex-direction:column;min-height:0' }, msgs);
     const ta = h('textarea', { rows: 1, placeholder: 'اكتب رسالة' });
     const sendBtn = h('button', { class: 'send', text: '🎤' });
     const fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true });
@@ -348,13 +348,13 @@
     STICKERS.forEach(id => stkPanel.append(h('button', { class: 'stkbtn', on: { click: () => sendSticker(id) } }, h('img', { src: 'stickers/' + id + '.png', alt: id, loading: 'lazy' }) )));
     const stkBtn = h('button', { class: 'ic', text: '😊', title: 'ملصقات', on: { click: () => { stkPanel.hidden = !stkPanel.hidden; } } });
     const box = h('div', { class: 'box' }, ta, stkBtn, h('button', { class: 'ic', text: '📎', on: { click: () => fileIn.click() } }));
-    const comp = h('div', { class: 'comp', style: 'flex-direction:column;align-items:stretch' }, stkPanel, h('div', { style: 'display:flex;align-items:flex-end;gap:6px' }, box, sendBtn), fileIn);
+    const comp = h('div', { class: 'comp wa-comp', style: 'flex-direction:column;align-items:stretch' }, stkPanel, h('div', { style: 'display:flex;align-items:flex-end;gap:6px' }, box, sendBtn), fileIn);
     const tsub = h('div', { class: 'hint small', style: 'height:1em;font-size:.75rem' });
     const menuBtn = h('button', { text: '⋮', on: { click: () => G ? menu([['أعضاء المجموعة', showMembers], ['إضافة أعضاء', addMembers], ['تغيير الخلفية', () => wallPicker()], ['مغادرة المجموعة', () => menu2('تغادر المجموعة؟', 'مش هتقدر تشوف رسايلها تاني.', 'مغادرة', async () => { await rpc('chat_group_leave', { gid }); show('chats'); }), true]]) : menu([['تغيير الخلفية', () => wallPicker()], ['حظر ' + fname, () => blockUser(cur, fname), true], ['إبلاغ عن ' + fname, () => reportUser(cur, fname), true], ['حذف الصداقة', () => unfriend(cur), true]]) } });
     const callBtns = G ? null : h('div', { style: 'display:flex;gap:0' },
       h('button', { text: '📞', title: 'مكالمة صوتية', on: { click: () => startCall(cur, 'voice', fname, fav) } }),
       h('button', { text: '🎥', title: 'مكالمة فيديو', on: { click: () => startCall(cur, 'video', fname, fav) } }));
-    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('chats') } }), (G ? h('div', { class: 'av aiav', text: '👥' }) : avatar(fav, '')), h('div', { style: 'flex:1;min-width:0' }, h('h1', { text: fname, style: 'font-size:1.05rem' }), tsub), callBtns, menuBtn), wrap, comp);
+    view.append(h('div', { class: 'top wa-top' }, h('button', { text: '→', on: { click: () => show('chats') } }), (G ? h('div', { class: 'av aiav', text: '👥' }) : avatar(fav, '')), h('div', { style: 'flex:1;min-width:0' }, h('h1', { text: fname, style: 'font-size:1.05rem' }), tsub), callBtns, menuBtn), wrap, comp);
     wallApply(wrap);
     view.querySelector('.top .av').style.cssText = 'width:38px;height:38px';
     const upd = () => { sendBtn.textContent = ta.value.trim() ? '➤' : '🎤'; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; };
@@ -667,7 +667,7 @@
     const sendBtn = h('button', { class: 'send', text: '➤' });
     const comp = h('div', { class: 'comp' }, h('div', { class: 'box' }, ta), sendBtn);
     const clr = h('button', { text: '🗑', title: 'مسح المحادثة', on: { click: () => menu([['مسح كل المحادثة مع AI Mido', async () => { await api('/rest/v1/chat_ai_messages?user_id=eq.' + uid(), { method: 'DELETE' }); msgs.textContent = ''; add('ai', 'اتمسحت المحادثة. اسألني في أي حاجة 👋'); }, true]]) } });
-    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('chats') } }), h('div', { class: 'av aiav', text: '🤖', style: 'width:38px;height:38px' }), h('h1', { text: 'AI Mido', style: 'font-size:1.05rem' }), clr),
+    view.append(h('div', { class: 'top wa-top' }, h('button', { text: '→', on: { click: () => show('chats') } }), h('div', { class: 'av aiav', text: '🤖', style: 'width:38px;height:38px' }), h('h1', { text: 'AI Mido', style: 'font-size:1.05rem' }), clr),
       h('div', { id: 'chatbg', style: 'flex:1;display:flex;flex-direction:column;min-height:0' }, msgs), comp);
     function add(role, text) {
       const b = h('div', { class: 'bub ' + (role === 'user' ? 'me' : 'them') }, h('div', { text }));

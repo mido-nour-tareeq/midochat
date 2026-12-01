@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 61;
+  const APP_V = 62;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1764,12 +1764,40 @@
     view.replaceChildren();
     const body = h('div', { class: 'body' });
     view.append(h('div', { class: 'top' }, h('h1', { text: 'بث مباشر' }), h('button', { text: '✕', on: { click: () => show('chats') } })), body, bottomNav());
-    body.append(h('p', { class: 'hint small center', style: 'padding:10px 16px 8px;line-height:1.7', text: 'كل قناة هنا بتفتح صفحة البث الرسمية بتاعتها على يوتيوب. التطبيق مش بيعرض البث جواه: لينك البث بيتغير مع كل بث جديد، ومش كل قناة بتسمح بالتشغيل بره يوتيوب.' }));
-    LIVE_ALL.forEach(c => body.append(h('div', { class: 'row', on: { click: () => window.open('https://www.youtube.com/channel/' + c.ch + '/live', '_blank') } },
-      h('div', { class: 'av aiav', text: '📺' }),
-      h('div', { class: 'sp' }, h('b', { text: c.name }), h('div', { class: 'sub', text: 'افتح البث الرسمي على يوتيوب' })),
-      h('span', { text: '‹' }))));
-    body.append(h('p', { class: 'hint small center', style: 'padding:14px 18px 26px;line-height:1.7', text: 'قنوات رسمية بس. مفيش بث من أي مصدر غير رسمي، ومفيش روابط مسروقة.' }));
+    const NILE = Array.isArray(window.NILE) ? window.NILE : [];
+    const q = h('input', { class: 'fld', placeholder: 'دوّر باسم القناة أو التردد', style: 'margin:6px 12px 6px' });
+    const chips = h('div', { class: 'chips', style: 'padding:0 12px 6px;flex-wrap:wrap' });
+    const list = h('div', { style: 'padding:0 12px 24px' });
+    body.append(
+      h('p', { class: 'hint small center', style: 'padding:8px 16px 4px;line-height:1.7', text: 'دليل القنوات بتردداتها على نايل سات ويوتلسات. القناة بتتفرج عليها من الرسيفر على التردد المكتوب. التطبيق مش بيعرض بث جواه: لينك البث بيتغير مع كل بث جديد، ومش كل قناة بتسمح بالتشغيل بره يوتيوب.' }),
+      h('div', { class: 'set-head', text: 'قنوات ليها بث رسمي على يوتيوب' }),
+      ...LIVE_ALL.map(c => h('div', { class: 'row', on: { click: () => window.open('https://www.youtube.com/channel/' + c.ch + '/live', '_blank') } },
+        h('div', { class: 'av aiav', text: '📺' }),
+        h('div', { class: 'sp' }, h('b', { text: c.name }), h('div', { class: 'sub', text: 'افتح البث الرسمي على يوتيوب' })),
+        h('span', { text: '‹' }))),
+      h('div', { class: 'set-head', text: NILE.length ? 'دليل الترددات (' + NILE.length + ' قناة)' : 'دليل الترددات' }),
+      chips, q, list,
+      h('p', { class: 'hint small center', style: 'padding:6px 18px 26px;line-height:1.7', text: 'الترددات من دليل نايل سات. قنوات رسمية بس، ومفيش روابط بث مسروقة.' })
+    );
+    let cat = 'الكل';
+    const cats = ['الكل'];
+    NILE.forEach(r => { if (r[1] && cats.indexOf(r[1]) < 0) cats.push(r[1]); });
+    const drawChips = () => {
+      chips.textContent = '';
+      cats.slice(0, 9).forEach(c => chips.append(h('button', { class: 'chip' + (cat === c ? ' on' : ''), text: c, on: { click: () => { cat = c; drawChips(); drawList(); } } })));
+    };
+    const drawList = () => {
+      const term = (q.value || '').trim();
+      const rows = NILE.filter(r => (cat === 'الكل' || r[1] === cat) && (!term || (r[0] + ' ' + r[2] + ' ' + r[6]).indexOf(term) >= 0));
+      list.textContent = '';
+      if (!rows.length) { list.append(h('p', { class: 'hint small center', style: 'padding:16px', text: NILE.length ? 'مفيش قناة بالاسم ده.' : 'دليل الترددات مش متحمّل دلوقتي.' })); return; }
+      rows.slice(0, 60).forEach(r => list.append(h('div', { class: 'row' },
+        h('div', { class: 'av aiav', text: '📡' }),
+        h('div', { class: 'sp' }, h('b', { text: r[0] }), h('div', { class: 'sub', text: r[2] + ' ' + r[3] + ' · SR ' + r[4] + ' · ' + r[6] })))));
+      if (rows.length > 60) list.append(h('p', { class: 'hint small center', style: 'padding:8px', text: 'ظهر أول 60 قناة من ' + rows.length + '. اكتب في البحث يقلّ.' }));
+    };
+    q.addEventListener('input', drawList);
+    drawChips(); drawList();
   }
 
   // ---------- watchlist ----------

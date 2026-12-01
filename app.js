@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 53;
+  const APP_V = 54;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -366,8 +366,7 @@
       menu(items);
     } } });
     const callBtns = G ? null : h('div', { style: 'display:flex;gap:0' },
-      h('button', { text: '📞', title: 'مكالمة صوتية', on: { click: () => startCall(cur, 'voice', fname, fav) } }),
-      h('button', { text: '🎥', title: 'مكالمة فيديو', on: { click: () => startCall(cur, 'video', fname, fav) } }));
+      h('button', { text: '📞', title: 'مكالمة صوتية', on: { click: () => startCall(cur, 'voice', fname, fav) } }));
     view.append(h('div', { class: 'top wa-top' }, h('button', { text: '→', on: { click: () => show('chats') } }), (G ? h('div', { class: 'av aiav', text: '👥' }) : avatar(fav, '')), h('div', { style: 'flex:1;min-width:0' }, h('h1', { text: fname, style: 'font-size:1.05rem' }), tsub), callBtns, menuBtn), wrap, comp);
     wallApply(wrap);
     view.querySelector('.top .av').style.cssText = 'width:38px;height:38px';
@@ -1020,7 +1019,7 @@
         row('تسجيل خروج', null, null, async () => { save(null); ME = null; location.hash = ''; location.reload(); }),
         row('حذف حسابي نهائيا', 'هيتمسح كل حاجة ومفيش رجوع', null, delAccount, 'red')
       ),
-      h('p', { class: 'hint small center', style: 'padding:18px 0 26px', text: 'Mido Chat Ali · النسخة 1.3 · المكالمات تجريبية' })
+      h('p', { class: 'hint small center', style: 'padding:18px 0 26px', text: 'Mido Chat Ali · النسخة 1.3 · المكالمات الصوتية تجريبية' })
     );
     if (pushSw) pushState().then(on => { if (pushSw.isConnected) { pushSw.classList.toggle('on', !!on); pushSw.setAttribute('aria-pressed', on ? 'true' : 'false'); } });
   }
@@ -1039,7 +1038,10 @@
 
 
   // ---------- calls (WebRTC, free STUN, polling signaling) ----------
-  const CALL_ICE = { iceServers: [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] }] };
+  const CALL_ICE = { iceServers: [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun2.l.google.com:19302'] },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' }
+  ] };
   let callS = null, callWatchT = null, ringCtx = null, ringT = null;
 
   function ringStart() {
@@ -1089,13 +1091,12 @@
     const localEl = h('video', { class: 'call-local', autoplay: true, playsinline: true, muted: true });
     const avEl = avatar(who && who.avatar, 'call-av');
     const nameEl = h('div', { class: 'call-name', text: (who && who.name) || 'مكالمة' });
-    const stEl = h('div', { class: 'call-status', text: dir === 'in' ? (kind === 'video' ? 'مكالمة فيديو واردة' : 'مكالمة صوتية واردة') : 'بيرن...' });
+    const stEl = h('div', { class: 'call-status', text: dir === 'in' ? 'مكالمة صوتية واردة' : 'بيرن...' });
     const bMute = h('button', { class: 'call-b', text: '🎙' });
-    const bCam = h('button', { class: 'call-b', text: '🎥' });
     const bEnd = h('button', { class: 'call-b end', text: '📵' });
     const bAcc = h('button', { class: 'call-b acc', text: '📞' });
     const bDec = h('button', { class: 'call-b end', text: '✕' });
-    const btns = h('div', { class: 'call-btns' }, dir === 'in' ? [bDec, bAcc] : [bMute, bCam, bEnd]);
+    const btns = h('div', { class: 'call-btns' }, dir === 'in' ? [bDec, bAcc] : [bMute, bEnd]);
     const root = h('div', { class: 'callfull' + (kind === 'video' ? ' vid' : '') }, remoteEl, localEl, avEl, nameEl, stEl, btns);
     document.body.append(root);
     st.root = root; st.remoteEl = remoteEl; st.localEl = localEl; st.statusEl = stEl; st.avEl = avEl;
@@ -1123,7 +1124,7 @@
       if (!r.ok) return finish('المكالمة خلصت', null);
       ringStop();
       stEl.textContent = 'بيتوصل...';
-      btns.textContent = ''; btns.append(bMute, bCam, bEnd);
+      btns.textContent = ''; btns.append(bMute, bEnd);
       callSetup(st, false);
     };
     bMute.onclick = () => {
@@ -1131,13 +1132,6 @@
       st.muted = !st.muted;
       st.local.getAudioTracks().forEach(t => t.enabled = !st.muted);
       bMute.classList.toggle('off', st.muted);
-    };
-    bCam.onclick = () => {
-      if (!st.local) return;
-      const v = st.local.getVideoTracks()[0]; if (!v) return toast('مفيش كاميرا');
-      st.camOff = !st.camOff; v.enabled = !st.camOff;
-      bCam.classList.toggle('off', st.camOff);
-      localEl.style.opacity = st.camOff ? '0' : '1';
     };
 
     if (dir === 'in') ringStart();

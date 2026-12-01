@@ -1429,8 +1429,14 @@
     { id: 'ahly', name: 'النادي الأهلي', ch: 'UCA86pBGxVPZGrTeTecOtjew', tags: ['football'] },
     { id: 'zamalek', name: 'الزمالك', ch: 'UC0zCM7UBPakpaVVnZVCntrQ', tags: ['football'] },
     { id: 'zamalektv', name: 'قناة الزمالك', ch: 'UCeFU0ebL1MK2KlBFniRs6Iw', tags: ['football'] },
+    { id: 'dakika90', name: 'الدقيقة 90', ch: 'UCmcCm9dfcWu5sUM9trO0LOA', tags: ['football'] },
+    { id: 'plus90', name: 'Plus 90', ch: 'UCvqo1ENOE9nj218D7u1EoIA', tags: ['football'] },
+    { id: 'realmadrid', name: 'Real Madrid', ch: 'UCWV3obpZVGgJ3j9FVhEjF2Q', tags: ['football'] },
+    { id: 'minanader', name: 'مينا نادر', ch: 'UCfnmeEVx3CyWbUvSJLztQ7g', tags: ['comedy', 'actors'] },
     { id: 'gdev', name: 'Google Developers', ch: 'UC_x5XG1OV2P6uZZ5FSM9Ttw', tags: ['tech'] }
   ];
+  const VCATS = [['', 'الكل'], ['football', 'كرة القدم'], ['comedy', 'كوميديا'], ['tech', 'تكنولوجيا']];
+  const dec = t => String(t || '').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
   const ytId = l => { const m = String(l || '').match(/[?&]v=([A-Za-z0-9_-]{6,})/); return m ? m[1] : ''; };
 
   async function videoItems(f) {
@@ -1459,21 +1465,34 @@
     const sel = myInterests();
     const feeds = sel.length ? VFEEDS.filter(f => f.tags.some(t => sel.includes(t))) : VFEEDS;
     const list = feeds.length ? feeds : VFEEDS;
+    const cbar = h('div', { class: 'fbar' });
     const grid = h('div', { class: 'vgrid' });
-    body.append(grid);
+    body.append(cbar, grid);
     grid.append(h('div', { class: 'hint small center', style: 'padding:20px', text: 'بنجيب الفيديوهات...' }));
     const all = [];
-    await Promise.all(list.map(async f => { (await videoItems(f)).forEach(v => all.push(Object.assign({ src: f.name }, v))); }));
+    await Promise.all(list.map(async f => { (await videoItems(f)).forEach(v => all.push(Object.assign({ src: f.name, tags: f.tags }, v))); }));
     all.sort((a, b) => new Date(b.d || 0) - new Date(a.d || 0));
-    grid.textContent = '';
-    if (!all.length) { grid.append(h('div', { class: 'empty' }, h('div', { text: '🎬', style: 'font-size:2.6rem' }), h('p', { text: 'مفيش فيديوهات دلوقتي. جرّب تاني بعد شوية.' }))); return; }
-    all.forEach(v => {
-      const card = h('div', { class: 'vcard' },
-        h('div', { class: 'vthumb' }, v.img ? h('img', { src: v.img, alt: '', loading: 'lazy', on: { error: e => e.target.remove() } }) : null, h('span', { class: 'vplay', text: '▶' })),
-        h('div', { class: 'vt2', text: v.t }), h('div', { class: 'vs', text: v.src }));
-      card.onclick = () => playVideo(v);
-      grid.append(card);
-    });
+    let cat = '';
+    const draw = () => {
+      grid.textContent = '';
+      const shown = cat ? all.filter(x => (x.tags || []).indexOf(cat) >= 0) : all;
+      if (!shown.length) { grid.append(h('div', { class: 'empty' }, h('div', { text: '🎬', style: 'font-size:2.6rem' }), h('p', { text: 'مفيش فيديوهات في القسم ده دلوقتي.' }))); return; }
+      shown.forEach(v => {
+        const card = h('div', { class: 'vcard' },
+          h('div', { class: 'vthumb' }, v.img ? h('img', { src: v.img, alt: '', loading: 'lazy', on: { error: e => e.target.remove() } }) : null, h('span', { class: 'vplay', text: '▶' })),
+          h('div', { class: 'vt2', text: dec(v.t) }), h('div', { class: 'vs', text: v.src }));
+        card.onclick = () => playVideo(v);
+        grid.append(card);
+      });
+    };
+    const chip = (id, label) => {
+      const c = h('button', { class: 'fchip' + (cat === id ? ' on' : ''), text: label });
+      c.onclick = () => { cat = id; cbar.querySelectorAll('.fchip').forEach(x => x.classList.remove('on')); c.classList.add('on'); draw(); };
+      return c;
+    };
+    const avail = VCATS.filter(pair => !pair[0] || list.some(f => f.tags.indexOf(pair[0]) >= 0));
+    avail.forEach(pair => cbar.append(chip(pair[0], pair[1])));
+    draw();
     body.append(h('p', { class: 'hint small center', style: 'padding:14px 12px 90px', text: 'الفيديوهات بتتفرج من مشغل يوتيوب الرسمي، ومفيش تحميل أو إعادة نشر.' }));
   }
 

@@ -171,6 +171,7 @@
     const body = h('div', { class: 'body' });
     view.append(topBar(), body, bottomNav());
     if (tab === 'chats') {
+      statusStrip(holder);
       body.append(h('button', { class: 'fab', title: 'محادثة جديدة', 'aria-label': 'محادثة جديدة', on: { click: () => show('people') } }, h('svg', { width: '26', height: '26', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round' }, h('path', { d: 'M12 5v14' }), h('path', { d: 'M5 12h14' }))));
     }
     const holder = h('div'); body.prepend(holder);
@@ -625,6 +626,93 @@
     }
     q.oninput = () => { clearTimeout(tm); tm = setTimeout(load, 350); };
     await load();
+  }
+
+
+  // ---------- statuses (حالات) ----------
+  const stNow = () => new Date().toISOString();
+  async function statusStrip(host) {
+    let rows = [];
+    try { rows = await jget('/rest/v1/chat_status?select=id,user_id,kind,body,bg,path,created_at&expires_at=gt.' + stNow() + '&order=id.asc'); } catch (e) { rows = []; }
+    const mine = rows.filter(r => r.user_id === ME.id);
+    const by = {}; rows.filter(r => r.user_id !== ME.id).forEach(r => { (by[r.user_id] = by[r.user_id] || []).push(r); });
+    const ids = Object.keys(by);
+    let ps = {};
+    if (ids.length) { try { (await jget('/rest/v1/chat_profiles?select=id,name,avatar_path&id=in.(' + ids.join(',') + ')')).forEach(p => ps[p.id] = p); } catch (e) { } }
+    const strip = h('div', { class: 'ststrip' });
+    const add = h('button', { class: 'stadd', text: '+', title: 'حالة جديدة', on: { click: e => { e.stopPropagation(); newStatus(); } } });
+    strip.append(h('div', { class: 'stitem', on: { click: () => mine.length ? openStatus(mine, ME.name, ME.avatar_path, true) : newStatus() } },
+      h('div', { class: 'stcirc' + (mine.length ? ' on' : '') }, avatar(ME.avatar_path, 'st'), add),
+      h('span', { class: 'stlbl', text: 'حالتي' })));
+    ids.forEach(id => {
+      const p = ps[id] || { name: 'مستخدم', avatar_path: null };
+      strip.append(h('div', { class: 'stitem', on: { click: () => openStatus(by[id], p.name, p.avatar_path, false) } },
+        h('div', { class: 'stcirc on' }, avatar(p.avatar_path, 'st')), h('span', { class: 'stlbl', text: p.name })));
+    });
+    host.append(strip);
+  }
+  function newStatus() {
+    const body = h('div', { class: 'body pad' });
+    view.append(backBar('حالة جديدة', 'chats'), body);
+    const ta = h('textarea', { class: 'fld stta', placeholder: 'اكتب حالتك...', maxlength: 700, rows: 4 });
+    const preview = h('div', { class: 'stpreview', style: 'background:#1f2c34' }, h('div', { class: 'stptext', text: '' }));
+    ta.oninput = () => { preview.querySelector('.stptext').textContent = ta.value; };
+    const bgs = ['#1f2c34', '#0b3d2e', '#3b2a5a', '#5a2a2a', '#0d3b66', '#4a3f0b'];
+    let bg = bgs[0];
+    const sw = h('div', { class: 'stsw' });
+    bgs.forEach(c => sw.append(h('button', { class: 'stbg' + (c === bg ? ' on' : ''), style: 'background:' + c, on: { click: () => { bg = c; preview.style.background = c; [...sw.children].forEach(x => x.classList.remove('on')); sw.children[bgs.indexOf(c)].classList.add('on'); } } })));
+    const file = h('input', { type: 'file', accept: 'image/*', hidden: true });
+    file.onchange = async () => {
+      const f0 = file.files[0]; if (!f0) return;
+      try {
+        const b = await shrink(f0); const p = ME.id + '/status-' + Date.now() + '.jpg';
+        const r = await api('/storage/v1/object/chat/' + p, { method: 'POST', body: b, headers: { 'Content-Type': 'image/jpeg' } });
+        if (!r.ok) return toast('مقدرناش نرفع الصورة');
+        const r2 = await api('/rest/v1/chat_status', { method: 'POST', body: JSON.stringify({ kind: 'image', path: p }) });
+        if (!r2.ok) return toast('مقدرناش ننشر الحالة');
+        toast('اتنشرت الحالة'); show('chats');
+      } catch (e) { toast('الصورة دي مش مدعومة'); }
+    };
+    body.append(preview, ta, sw,
+      h('button', { class: 'btn', text: 'نشر الحالة', on: { click: async () => {
+          const t = ta.value.trim(); if (!t) return toast('اكتب حاجة الأول');
+          const r = await api('/rest/v1/chat_status', { method: 'POST', body: JSON.stringify({ kind: 'text', body: t, bg }) });
+          if (!r.ok) return toast('مقدرناش ننشر');
+          toast('اتنشرت الحالة'); show('chats');
+        } } }),
+      h('button', { class: 'btn sec', text: '📷 صورة من الاستوديو', on: { click: () => file.click() } }), file,
+      h('p', { class: 'hint small', text: 'الحالة بتتشال لوحدها بعد ٢٤ ساعة، وبيشوفها صحابك بس.' }));
+  }
+  async function openStatus(list, name, av, mine) {
+    let i = 0;
+    const ov = h('div', { class: 'stov' });
+    const bar = h('div', { class: 'stbar' });
+    const top = h('div', { class: 'sttop' });
+    const mid = h('div', { class: 'stmid' });
+    const foot = h('div', { class: 'stfoot' });
+    ov.append(bar, top, mid, foot);
+    document.body.append(ov);
+    const close = () => { clearInterval(timer); ov.remove(); };
+    const draw = async () => {
+      const st = list[i]; if (!st) return close();
+      bar.textContent = ''; for (let k = 0; k < list.length; k++) bar.append(h('span', { class: k <= i ? 'on' : '' }));
+      top.textContent = ''; top.append(avatar(av, 'st'), h('div', { class: 'sp' }, h('b', { text: name }), h('div', { class: 'hint small', text: new Date(st.created_at).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) })), h('button', { class: 'x', text: '✕', on: { click: close } }));
+      mid.textContent = '';
+      if (st.kind === 'image') mid.append(h('img', { class: 'stimg', src: avUrl(st.path) }));
+      else mid.append(h('div', { class: 'stbig', style: 'background:' + (st.bg || '#1f2c34') }, h('div', { class: 'stbtext', text: st.body })));
+      if (!mine) { try { await api('/rest/v1/chat_status_views', { method: 'POST', body: JSON.stringify({ status_id: st.id }), headers: { Prefer: 'resolution=merge-duplicates' } }); } catch (e) { } }
+      foot.textContent = '';
+      if (mine) {
+        const v = await jget('/rest/v1/chat_status_views?select=viewer&status_id=eq.' + st.id);
+        const vs = v.length ? await jget('/rest/v1/chat_profiles?select=id,name&id=in.(' + v.map(x => x.viewer).join(',') + ')') : [];
+        foot.append(h('div', { class: 'hint small', text: 'شافها ' + v.length + ' ' + (vs.length ? '(' + vs.map(x => x.name).join('، ') + ')' : '') }));
+      } else foot.append(h('div', { class: 'hint small', text: 'اضغط على اليمين أو الشمال للتنقل' }));
+    };
+    let timer = null;
+    const go = async (d) => { clearInterval(timer); i += d; if (i < 0) i = 0; if (i >= list.length) return close(); await draw(); start(); };
+    const start = () => { clearInterval(timer); timer = setInterval(() => go(1), 5000); };
+    mid.onclick = e => go(e.offsetX < mid.clientWidth / 2 ? -1 : 1);
+    await draw(); start();
   }
 
   async function settingsView() {

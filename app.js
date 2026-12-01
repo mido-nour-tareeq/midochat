@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 54;
+  const APP_V = 55;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1012,8 +1012,7 @@
         row('تحديث النسخة', 'لو التطبيق باين قديم أو مش فيه آخر حاجة، اضغط هنا', h('span', { text: '‹' }), forceUpdate),
         window.SnapNative ? row('التطبيق', 'انت شغال من تطبيق أندرويد ✅', null) : row('حمّل التطبيق', 'نسخة أندرويد (APK)', h('span', { text: '‹' }), () => { location.href = 'https://github.com/mido-nour-tareeq/midochat/releases/latest/download/midochat.apk'; })
       ),
-      adminRow ? head('الإدارة') : null,
-      adminRow ? card(adminRow) : null,
+      ...(adminRow ? [head('الإدارة'), card(adminRow)] : []),
       head('خروج وحذف'),
       card(
         row('تسجيل خروج', null, null, async () => { save(null); ME = null; location.hash = ''; location.reload(); }),

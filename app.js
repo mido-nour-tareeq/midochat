@@ -154,11 +154,13 @@
     if (t === 'settings') return settingsView();
     if (t === 'chat') return chatView(arg);
     if (t === 'ai') return aiView();
+    if (t === 'group') return chatView(Object.assign({ is_group: true }, arg));
+    if (t === 'newgroup') return newGroupView();
   }
   let reqCount = 0;
   function topBar() {
     return h('div', { class: 'top' }, h('h1', { text: 'ميدو شات' }),
-      h('button', { text: '＋', title: 'إضافة صديق', on: { click: () => show('add') } }));
+      h('button', { text: '＋', title: 'جديد', on: { click: () => menu([['إضافة صديق', () => show('add')], ['مجموعة جديدة', () => show('newgroup')]]) } }));
   }
   function bottomNav() {
     const btn = (id, ic, label, extra) => h('button', { class: tab === id ? 'on' : '', on: { click: () => show(id) } }, h('span', { class: 'i', text: ic }), label, extra || null);
@@ -179,13 +181,21 @@
   async function loadChats(holder) {
     const r = await rpc('chat_overview'); if (!r.ok) return;
     const list = await r.json();
+    const gr = await rpc('chat_group_overview'); const glist = gr.ok ? await gr.json() : [];
     const inc = await jget('/rest/v1/chat_friends?select=id&status=eq.pending&addressee=eq.' + uid());
     reqCount = inc.length; setBadge();
     holder.textContent = '';
-    if (!list.length) holder.append(h('div', { class: 'empty' }, h('div', { text: '💬', style: 'font-size:3rem' }), h('p', { text: 'لسه معندكش أصحاب. دوس ＋ وضيف صاحبك باسم المستخدم أو رقم الدعوة.' })));
+    if (!list.length && !glist.length) holder.append(h('div', { class: 'empty' }, h('div', { text: '💬', style: 'font-size:3rem' }), h('p', { text: 'لسه معندكش أصحاب. دوس ＋ وضيف صاحبك باسم المستخدم أو رقم الدعوة.' })));
     holder.append(h('div', { class: 'row', on: { click: () => show('ai') } }, h('div', { class: 'av aiav', text: '🤖' }),
       h('div', { class: 'sp' }, h('b', { text: 'AI Mido' }), h('div', { class: 'sub', text: 'مساعدك الذكي. اسأله في أي حاجة' }))));
-    list.forEach(c => {
+    const all = list.map(c => ({ c, t: c.last_at || '' })).concat(glist.map(g => ({ g, t: g.last_at || '' }))).sort((x, y) => (y.t > x.t ? 1 : -1));
+    all.forEach(({ c, g }) => {
+      if (g) {
+        const gs = g.last_at && g.last_body !== null && g.last_kind ? ((g.last_sender ? g.last_sender + ': ' : '') + (g.last_kind === 'image' ? '📷 صورة' : g.last_kind === 'voice' ? '🎤 رسالة صوتية' : g.last_body)) : 'مجموعة جديدة';
+        holder.append(h('div', { class: 'row', on: { click: () => show('group', g) } }, h('div', { class: 'av aiav', text: '👥' }), h('div', { class: 'sp' }, h('b', { text: g.name }), h('div', { class: 'sub', text: gs })),
+          h('div', { class: 'meta' }, h('div', { text: g.last_kind ? listTime(g.last_at) : '' }), g.unread ? h('span', { class: 'u', text: g.unread }) : null)));
+        return;
+      }
       let sub = c.last_at ? (c.last_kind === 'image' ? '📷 صورة' : c.last_kind === 'voice' ? '🎤 رسالة صوتية' : c.last_body) : 'ابدأ المحادثة';
       const tick = c.last_at && c.last_mine ? h('span', { class: 'k', style: 'color:' + (c.last_read ? '#53bdeb' : '#8696a0'), text: c.last_read ? '✓✓ ' : '✓ ' }) : null;
       holder.append(h('div', { class: 'row', on: { click: () => show('chat', c) } }, avatar(c.avatar_path),
@@ -259,7 +269,9 @@
     if (!r.ok) return null; const u = URL.createObjectURL(await r.blob()); blobCache.set(k, u); return u;
   }
   function chatView(f) {
-    cur = f.friend_id || f.id; const fname = f.name, fav = f.avatar_path;
+    const G = !!f.is_group, gid = f.group_id; cur = G ? null : (f.friend_id || f.id); const fname = f.name, fav = f.avatar_path;
+    const members = {}; let myAdmin = false;
+    const ghKey = 'mc_gh_' + gid; const ghGet = () => { try { return JSON.parse(localStorage.getItem(ghKey) || '[]'); } catch (e) { return []; } };
     const msgs = h('div', { class: 'msgs' });
     const wrap = h('div', { id: 'chatbg', style: 'flex:1;display:flex;flex-direction:column;min-height:0' }, msgs);
     const ta = h('textarea', { rows: 1, placeholder: 'اكتب رسالة' });
@@ -268,28 +280,41 @@
     const box = h('div', { class: 'box' }, ta, h('button', { class: 'ic', text: '📎', on: { click: () => fileIn.click() } }));
     const comp = h('div', { class: 'comp' }, box, sendBtn, fileIn);
     const tsub = h('div', { class: 'hint small', style: 'height:1em;font-size:.75rem' });
-    const menuBtn = h('button', { text: '⋮', on: { click: () => menu([['تغيير الخلفية', () => wallPicker()], ['حظر ' + fname, () => blockUser(cur, fname), true], ['إبلاغ عن ' + fname, () => reportUser(cur, fname), true], ['حذف الصداقة', () => unfriend(cur), true]]) } });
-    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('chats') } }), avatar(fav, ''), h('div', { style: 'flex:1;min-width:0' }, h('h1', { text: fname, style: 'font-size:1.05rem' }), tsub), menuBtn), wrap, comp);
+    const menuBtn = h('button', { text: '⋮', on: { click: () => G ? menu([['أعضاء المجموعة', showMembers], ['إضافة أعضاء', addMembers], ['تغيير الخلفية', () => wallPicker()], ['مغادرة المجموعة', () => menu2('تغادر المجموعة؟', 'مش هتقدر تشوف رسايلها تاني.', 'مغادرة', async () => { await rpc('chat_group_leave', { gid }); show('chats'); }), true]]) : menu([['تغيير الخلفية', () => wallPicker()], ['حظر ' + fname, () => blockUser(cur, fname), true], ['إبلاغ عن ' + fname, () => reportUser(cur, fname), true], ['حذف الصداقة', () => unfriend(cur), true]]) } });
+    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('chats') } }), (G ? h('div', { class: 'av aiav', text: '👥' }) : avatar(fav, '')), h('div', { style: 'flex:1;min-width:0' }, h('h1', { text: fname, style: 'font-size:1.05rem' }), tsub), menuBtn), wrap, comp);
     wallApply(wrap);
     view.querySelector('.top .av').style.cssText = 'width:38px;height:38px';
     const upd = () => { sendBtn.textContent = ta.value.trim() ? '➤' : '🎤'; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; };
     let lastTyp = 0;
-    ta.addEventListener('input', () => { upd(); if (ta.value.trim() && Date.now() - lastTyp > 2500) { lastTyp = Date.now(); api('/rest/v1/chat_typing', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ to_id: cur, at: new Date().toISOString() }) }).catch(() => { }); } });
+    ta.addEventListener('input', () => { upd(); if (!G && ta.value.trim() && Date.now() - lastTyp > 2500) { lastTyp = Date.now(); api('/rest/v1/chat_typing', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ to_id: cur, at: new Date().toISOString() }) }).catch(() => { }); } });
     async function typingCheck() {
+      if (G) return;
       try {
         const r = await api('/rest/v1/chat_typing?select=at&user_id=eq.' + cur + '&to_id=eq.' + uid()); if (!r.ok) return;
         const l = await r.json(); const srv = Date.parse(r.headers.get('date') || '') || Date.now();
         tsub.textContent = l[0] && srv - Date.parse(l[0].at) < 5000 ? 'بيكتب...' : '';
       } catch (e) { }
     }
+    async function loadMembers() {
+      const r = await rpc('chat_group_members_list', { gid }); if (!r.ok) return; const l = await r.json();
+      l.forEach(p => { members[p.id] = p; }); myAdmin = !!(members[uid()] && members[uid()].role === 'admin'); tsub.textContent = l.length + ' عضو';
+    }
+    function showMembers() { const s = modal([h('h3', { text: 'أعضاء المجموعة' }), Object.values(members).map(p => h('div', { class: 'row', style: 'cursor:default' }, avatar(p.avatar_path), h('div', { class: 'sp' }, h('b', { text: p.name })), p.role === 'admin' ? h('small', { class: 'hint', text: 'مشرف' }) : null)), h('button', { class: 'btn sec', text: 'إغلاق', on: { click: () => s.remove() } })]); }
+    async function addMembers() {
+      const fr = await (await rpc('chat_overview')).json(); const cand = fr.filter(x => !members[x.friend_id]); const pick = new Set();
+      if (!cand.length) return toast('كل أصحابك موجودين في المجموعة');
+      const s = modal([h('h3', { text: 'إضافة أعضاء' }), cand.map(x => h('label', { class: 'row' }, avatar(x.avatar_path), h('div', { class: 'sp' }, h('b', { text: x.name })), h('input', { type: 'checkbox', on: { change: e => e.target.checked ? pick.add(x.friend_id) : pick.delete(x.friend_id) } }))),
+        h('button', { class: 'btn', text: 'إضافة', on: { click: async () => { if (!pick.size) return; await rpc('chat_group_add', { gid, ids: [...pick] }); s.remove(); await loadMembers(); toast('اتضافوا'); } } }), h('button', { class: 'btn sec', text: 'إلغاء', on: { click: () => s.remove() } })]);
+    }
+    if (G) loadMembers();
     let lastKey = '';
     const hid = new Set(); let hidLoaded = false;
     async function load() {
-      if (!hidLoaded) { (await jget('/rest/v1/chat_hidden?select=msg_id&limit=2000')).forEach(x => hid.add(x.msg_id)); hidLoaded = true; }
+      if (!hidLoaded) { if (G) ghGet().forEach(x => hid.add(x)); else (await jget('/rest/v1/chat_hidden?select=msg_id&limit=2000')).forEach(x => hid.add(x.msg_id)); hidLoaded = true; }
       typingCheck();
       const q = '/rest/v1/chat_messages?select=*&or=(and(sender.eq.' + uid() + ',recipient.eq.' + cur + '),and(sender.eq.' + cur + ',recipient.eq.' + uid() + '))&order=id.desc&limit=100';
-      const l = (await jget(q)).reverse().filter(m => !hid.has(m.id));
-      let rl = []; if (l.length) rl = await jget('/rest/v1/chat_reactions?select=msg_id,user_id,emoji&scope=eq.dm&msg_id=in.(' + l.map(m => m.id).join(',') + ')');
+      const l = (await jget(G ? '/rest/v1/chat_group_messages?select=*&group_id=eq.' + gid + '&order=id.desc&limit=100' : q)).reverse().filter(m => !hid.has(m.id));
+      let rl = []; if (l.length) rl = await jget('/rest/v1/chat_reactions?select=msg_id,user_id,emoji&scope=eq.' + (G ? 'group' : 'dm') + '&msg_id=in.(' + l.map(m => m.id).join(',') + ')');
       Object.keys(rx).forEach(k => delete rx[k]); rl.forEach(x => (rx[x.msg_id] = rx[x.msg_id] || []).push(x));
       const key = l.map(m => m.id + ':' + (m.read_at ? 1 : 0) + ':' + (rx[m.id] || []).map(x => x.user_id.slice(0, 4) + x.emoji).join('')).join(',');
       if (key === lastKey) return; lastKey = key;
@@ -300,11 +325,12 @@
         msgs.append(bubble(m));
       }
       if (atBottom) msgs.scrollTop = msgs.scrollHeight;
-      if (l.some(m => m.sender === cur && !m.read_at)) rpc('chat_mark_read', { fid: cur });
+      if (G) rpc('chat_group_mark_read', { gid }); else if (l.some(m => m.sender === cur && !m.read_at)) rpc('chat_mark_read', { fid: cur });
     }
     function bubble(m) {
       const mine = m.sender === uid();
       const b = h('div', { class: 'bub ' + (mine ? 'me' : 'them') });
+      if (G && !mine) b.append(h('div', { style: 'font-size:.78rem;font-weight:700;opacity:.85', text: (members[m.sender] && members[m.sender].name) || 'عضو' }));
       if (m.kind === 'image') {
         const im = h('img', { class: 'pic', alt: '' }); b.append(im);
         media(m.path, 'chat').then(u => { if (u) { im.src = u; im.onclick = () => { const v = h('div', { class: 'viewer' }, h('img', { src: u }), h('button', { text: '✕', on: { click: () => v.remove() } })); document.body.append(v); }; } });
@@ -325,7 +351,7 @@
         b.append(h('div', { class: 'vrow' }, pb, track, lab));
       } else b.append(h('div', { text: m.body }));
       const t = h('div', { class: 't' }, hm(m.created_at));
-      if (mine) t.append(h('span', { class: 'k' + (m.read_at ? ' r' : ''), text: m.read_at ? '✓✓' : '✓' }));
+      if (mine && !G) t.append(h('span', { class: 'k' + (m.read_at ? ' r' : ''), text: m.read_at ? '✓✓' : '✓' }));
       b.append(t);
       if ((rx[m.id] || []).length) { const cnt = {}; rx[m.id].forEach(x => cnt[x.emoji] = (cnt[x.emoji] || 0) + 1); b.append(h('div', { class: 'rchips' }, Object.entries(cnt).map(([e, n]) => h('span', { text: e + (n > 1 ? ' ' + n : '') })))); }
       b.addEventListener('dblclick', () => react(m, '❤️'));
@@ -336,20 +362,21 @@
     const rx = {};
     async function react(m, em) {
       const mine = (rx[m.id] || []).find(x => x.user_id === uid());
-      if (mine && mine.emoji === em) await api('/rest/v1/chat_reactions?scope=eq.dm&msg_id=eq.' + m.id + '&user_id=eq.' + uid(), { method: 'DELETE' });
-      else await api('/rest/v1/chat_reactions', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ scope: 'dm', msg_id: m.id, emoji: em }) });
+      const sc = G ? 'group' : 'dm';
+      if (mine && mine.emoji === em) await api('/rest/v1/chat_reactions?scope=eq.' + sc + '&msg_id=eq.' + m.id + '&user_id=eq.' + uid(), { method: 'DELETE' });
+      else await api('/rest/v1/chat_reactions', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ scope: sc, msg_id: m.id, emoji: em }) });
       lastKey = ''; load();
     }
     function delMsg(m) {
-      const items = [['حذف عندي بس', async () => { await api('/rest/v1/chat_hidden', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ msg_id: m.id }) }); hid.add(m.id); lastKey = ''; load(); }, true]];
-      if (m.sender === uid()) items.unshift(['حذف للجميع', async () => { if (m.path) await delObj(m.path); await api('/rest/v1/chat_messages?id=eq.' + m.id, { method: 'DELETE' }); lastKey = ''; load(); }, true]);
+      const items = [['حذف عندي بس', async () => { if (G) { hid.add(m.id); try { localStorage.setItem(ghKey, JSON.stringify([...hid])); } catch (e) { } } else await api('/rest/v1/chat_hidden', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ msg_id: m.id }) }); hid.add(m.id); lastKey = ''; load(); }, true]];
+      if (m.sender === uid() || (G && myAdmin)) items.unshift(['حذف للجميع', async () => { if (m.path && m.sender === uid()) await delObj(m.path); await api('/rest/v1/' + (G ? 'chat_group_messages' : 'chat_messages') + '?id=eq.' + m.id, { method: 'DELETE' }); lastKey = ''; load(); }, true]);
       const row = h('div', { class: 'reacts' }, ['👍', '❤️', '😂', '😮', '😢', '🙏'].map(em => h('button', { text: em, on: { click: () => { s.remove(); react(m, em); } } })));
       const s = modal([row, items.map(([t, f, red]) => h('button', { class: 'opt' + (red ? ' red' : ''), text: t, on: { click: () => { s.remove(); f && f(); } } })), h('button', { class: 'opt', text: 'إلغاء', on: { click: () => s.remove() } })]);
     }
     async function sendRow(row) {
-      const r = await api('/rest/v1/chat_messages', { method: 'POST', body: JSON.stringify(Object.assign({ recipient: cur }, row)) });
+      const r = await api(G ? '/rest/v1/chat_group_messages' : '/rest/v1/chat_messages', { method: 'POST', body: JSON.stringify(Object.assign(G ? { group_id: gid } : { recipient: cur }, row)) });
       if (!r.ok) { toast('مقدرناش نبعت. ممكن تكون محظور أو الصداقة اتمسحت.'); return false; }
-      pushSend(cur, row.kind, row.body); lastKey = ''; await load(); msgs.scrollTop = msgs.scrollHeight; return true;
+      if (!G) pushSend(cur, row.kind, row.body); lastKey = ''; await load(); msgs.scrollTop = msgs.scrollHeight; return true;
     }
     async function sendText() { const t = ta.value.trim(); if (!t) return; ta.value = ''; upd(); await sendRow({ kind: 'text', body: t.slice(0, 2000) }); }
     async function upload(blob, ext, ctype) {
@@ -495,6 +522,21 @@
       await api('/rest/v1/chat_friends?or=(and(requester.eq.' + uid() + ',addressee.eq.' + id + '),and(requester.eq.' + id + ',addressee.eq.' + uid() + '))', { method: 'DELETE' });
       show('chats');
     });
+  }
+
+  async function newGroupView() {
+    const body = h('div', { class: 'body pad' }); view.append(backBar('مجموعة جديدة'), body);
+    const nm = h('input', { class: 'fld', placeholder: 'اسم المجموعة', maxlength: 50 }); const pick = new Set();
+    const r = await rpc('chat_overview'); const fr = r.ok ? await r.json() : [];
+    const go = h('button', { class: 'btn', text: 'إنشاء المجموعة' });
+    go.onclick = async () => {
+      const n = nm.value.trim(); if (!n) return toast('اكتب اسم المجموعة'); if (!pick.size) return toast('اختار صاحب على الأقل');
+      go.disabled = true; const rr = await rpc('chat_group_create', { gname: n, ids: [...pick] });
+      if (!rr.ok) { go.disabled = false; return toast('مقدرناش نعمل المجموعة'); }
+      const id = await rr.json(); show('group', { group_id: id, name: n });
+    };
+    body.append(nm, h('p', { class: 'hint small', text: 'اختار الأصحاب اللي هيكونوا في المجموعة (لحد ٥٠ عضو):' }),
+      fr.length ? fr.map(x => h('label', { class: 'row' }, avatar(x.avatar_path), h('div', { class: 'sp' }, h('b', { text: x.name })), h('input', { type: 'checkbox', on: { change: e => e.target.checked ? pick.add(x.friend_id) : pick.delete(x.friend_id) } }))) : h('p', { class: 'hint', text: 'ضيف أصحاب الأول.' }), go);
   }
 
   // ---------- AI Mido ----------

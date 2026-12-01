@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 57;
+  const APP_V = 58;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -226,11 +226,12 @@
       chats: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 9 9 0 0 1-3.6-.7L3 21l1.9-5a8.2 8.2 0 0 1-.9-3.7 8.4 8.4 0 0 1 8.4-8.3A8.4 8.4 0 0 1 21 11.5z"/></svg>',
       req: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M17 8.5a3 3 0 0 1 0 6"/><path d="M18.5 20a5.5 5.5 0 0 0-3-4.9"/></svg>',
       videos: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5l5 2.5-5 2.5z"/></svg>',
+      live: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="3"/><path d="M8 21h8"/><circle cx="12" cy="12" r="1.6"/><path d="M9.2 9.6a3.6 3.6 0 0 0 0 4.8M14.8 9.6a3.6 3.6 0 0 1 0 4.8"/></svg>',
       news: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h13v14H6a2 2 0 0 1-2-2z"/><path d="M17 8h3v9a2 2 0 0 1-2 2h-1"/><path d="M7 8h7M7 12h7M7 16h4"/></svg>',
       settings: '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.5-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.5l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 11a2 2 0 1 1 0 4z"/></svg>'
     };
     const btn = (id, label, extra) => { const b = h('button', { class: tab === id ? 'on' : '', on: { click: () => show(id) } }, label, extra || null); const i = h('span', { class: 'i' }); i.innerHTML = ICON[id]; b.prepend(i); return b; };
-    return h('div', { class: 'bnav' }, btn('chats', 'الدردشات'), btn('news', 'أخبار'), btn('videos', 'فيديوهات'), btn('req', 'الطلبات', h('span', { class: 'b', id: 'rb', hidden: true })), btn('settings', 'الإعدادات'));
+    return h('div', { class: 'bnav' }, btn('chats', 'الدردشات'), btn('live', 'بث مباشر'), btn('news', 'أخبار'), btn('videos', 'فيديوهات'), btn('req', 'الطلبات', h('span', { class: 'b', id: 'rb', hidden: true })), btn('settings', 'الإعدادات'));
   }
   function mainView() {
     const body = h('div', { class: 'body' });
@@ -1764,7 +1765,7 @@
   function liveView() {
     view.replaceChildren();
     const body = h('div', { class: 'body' });
-    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('settings') } }), h('h1', { text: 'بث مباشر' })), body, bottomNav());
+    view.append(h('div', { class: 'top' }, h('h1', { text: 'بث مباشر' }), h('button', { text: '✕', on: { click: () => show('chats') } })), body, bottomNav());
     body.append(h('p', { class: 'hint small center', style: 'padding:10px 16px 2px;line-height:1.7', text: 'البث جاي من يوتيوب الرسمي للقنوات. لو القناة وقفت بث، المشغل نفسه هيقول إنها مش شغالة.' }));
     LIVE_NOW.forEach(c => {
       const ph = h('div', { class: 'lvph' });

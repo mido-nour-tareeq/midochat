@@ -332,6 +332,22 @@ input,textarea{font:inherit;color:inherit}
 .qnum2{text-align:center;color:var(--mut);font-size:.85rem;margin-top:8px}
 .qnav{display:flex;gap:10px;padding:10px 16px 30px}
 .qnav .btn{margin-top:0}
+/* ---------- watchlist ---------- */
+.chip{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:8px 14px;font-size:.85rem}
+.chip.on{background:#00a884;border-color:#00a884;color:#fff;font-weight:700}
+.wseg{display:flex;gap:8px;margin:10px 0}
+.wseg .chip{flex:1;text-align:center}
+.wcard{background:#111b21;border:1px solid #1f2c34;border-radius:14px;padding:12px 14px;margin:8px 0;cursor:pointer}
+.wtop{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.wt{font-size:1rem;color:#e9edef}
+.wpill{font-size:.72rem;padding:4px 10px;border-radius:20px;white-space:nowrap;flex:none}
+.wpill.want{background:#202c33;color:#aebac1}
+.wpill.watching{background:#005c4b;color:#d9fdd3}
+.wpill.done{background:#0b3a5b;color:#bfe3ff}
+.wnote{color:#8696a0;font-size:.82rem;margin-top:6px;line-height:1.6;white-space:pre-wrap}
+.wlink{margin-top:8px;font-size:.8rem;color:#53bdeb;display:flex;gap:6px;align-items:center;overflow:hidden}
+.wlink a{color:#53bdeb;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
 /* ---------- admin ---------- */
 .agrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:12px}
 .astat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center}

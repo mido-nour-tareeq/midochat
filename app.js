@@ -86,10 +86,10 @@
       if (inApp && window.SnapNative.openGoogle) { window.SnapNative.openGoogle(url); return; }
       location.href = url;
     };
-    a.append(h('img', { class: 'logo', src: 'icon-192.png', alt: '' }), h('h2', { class: 'center', text: 'ميدو شات' }),
+    a.append(h('img', { class: 'logo', src: 'icon-192.png', alt: '' }), h('h2', { class: 'center', text: 'Mido Chat Ali' }),
       h('p', { class: 'hint center', text: 'ادخل بحساب جوجل بتاعك' }), go, msg,
-      window.SnapNative ? null : h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: 'https://github.com/mido-nour-tareeq/midochat/releases/download/v1.1/midochat.apk', text: 'حمّل التطبيق' }),
-      window.SnapNative ? null : h('div', { class: 'warn', style: 'line-height:1.9' }, h('b', { text: 'للآيفون 📱' }), h('div', { text: '١. افتح الموقع في سفاري.' }), h('div', { text: '٢. دوس على زر المشاركة (المربع اللي فيه سهم لفوق).' }), h('div', { text: '٣. اختار «إضافة إلى الشاشة الرئيسية» ثم «إضافة».' }), h('div', { text: '٤. افتح ميدو شات من الأيقونة اللي على الشاشة. كده بيشتغل زي التطبيق وبتوصلك الإشعارات.' })),
+      window.SnapNative ? null : h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: 'https://github.com/mido-nour-tareeq/midochat/releases/latest/download/midochat.apk', text: 'حمّل التطبيق' }),
+      window.SnapNative ? null : h('div', { class: 'warn', style: 'line-height:1.9' }, h('b', { text: 'للآيفون 📱' }), h('div', { text: '١. افتح الموقع في سفاري.' }), h('div', { text: '٢. دوس على زر المشاركة (المربع اللي فيه سهم لفوق).' }), h('div', { text: '٣. اختار «إضافة إلى الشاشة الرئيسية» ثم «إضافة».' }), h('div', { text: '٤. افتح Mido Chat Ali من الأيقونة اللي على الشاشة. كده بيشتغل زي التطبيق وبتوصلك الإشعارات.' })),
       h('div', { class: 'warn', text: 'التسجيل بحساب جوجل بس، عشان نتأكد إن الإيميل بتاعك. مفيش باسورد ومفيش كود SMS. بعد الدخول هتختار اسم مستخدم تقدر صحابك يضيفوك بيه.' }),
       h('p', { class: 'hint small center' }, 'بالدخول إنت موافق على ', h('a', { href: 'privacy.html', target: '_blank', text: 'الخصوصية والقواعد' })));
   }
@@ -156,11 +156,12 @@
     if (t === 'ai') return aiView();
     if (t === 'group') return chatView(Object.assign({ is_group: true }, arg));
     if (t === 'newgroup') return newGroupView();
+    if (t === 'people') return peopleView();
   }
   let reqCount = 0;
   function topBar() {
-    return h('div', { class: 'top' }, h('h1', { text: 'ميدو شات' }),
-      h('button', { text: '＋', title: 'جديد', on: { click: () => menu([['إضافة صديق', () => show('add')], ['مجموعة جديدة', () => show('newgroup')]]) } }));
+    return h('div', { class: 'top' }, h('h1', { text: 'Mido Chat Ali' }),
+      h('button', { text: '＋', title: 'جديد', on: { click: () => menu([['الناس (كل المستخدمين)', () => show('people')], ['إضافة صديق بكود أو يوزر', () => show('add')], ['مجموعة جديدة', () => show('newgroup')]]) } }));
   }
   function bottomNav() {
     const btn = (id, ic, label, extra) => h('button', { class: tab === id ? 'on' : '', on: { click: () => show(id) } }, h('span', { class: 'i', text: ic }), label, extra || null);
@@ -170,7 +171,7 @@
     const body = h('div', { class: 'body' });
     view.append(topBar(), body, bottomNav());
     if (tab === 'chats') {
-      body.append(h('button', { class: 'fab', text: '＋', on: { click: () => show('add') } }));
+      body.append(h('button', { class: 'fab', text: '＋', on: { click: () => show('people') } }));
     }
     const holder = h('div'); body.prepend(holder);
     poll(async () => {
@@ -256,7 +257,7 @@
       h('b', { text: 'ابعت رابط الدعوة بتاعك لصحابك' }), h('p', { class: 'hint small', text: 'لما صاحبك يفتح الرابط ويسجل، هيقدر يبعتلك طلب صداقة.' }),
       h('input', { class: 'fld', value: link, readonly: true, dir: 'ltr', on: { focus: e => e.target.select() } }),
       h('button', { class: 'btn sec', text: 'مشاركة / نسخ الرابط', on: { click: async () => {
-        try { if (navigator.share) { await navigator.share({ title: 'ميدو شات', text: 'ضيفني على ميدو شات', url: link }); return; } } catch (e) { return; }
+        try { if (navigator.share) { await navigator.share({ title: 'Mido Chat Ali', text: 'ضيفني على Mido Chat Ali', url: link }); return; } } catch (e) { return; }
         try { await navigator.clipboard.writeText(link); toast('اتنسخ الرابط'); } catch (e) { toast('انسخ الرابط من الخانة'); }
       } } }));
     if (code) { inp.value = ''; find(String(code).toLowerCase()); }
@@ -594,6 +595,37 @@
   async function pushState() { try { if (!pushOK() || Notification.permission !== 'granted') return false; const reg = await navigator.serviceWorker.ready; return !!(await reg.pushManager.getSubscription()); } catch (e) { return false; } }
   function pushSend(to, kind, body) { try { api('/functions/v1/push', { method: 'POST', body: JSON.stringify({ to, kind, body: String(body || '').slice(0, 80) }) }); } catch (e) {} }
   // ---------- settings ----------
+
+  async function peopleView() {
+    const body = h('div', { class: 'body pad' });
+    view.append(backBar('الناس', 'chats'), body);
+    const q = h('input', { class: 'fld', placeholder: 'دوّر بالاسم أو اسم المستخدم', autocapitalize: 'none' });
+    const list = h('div');
+    body.append(h('p', { class: 'hint small', text: 'كل اللي عملوا حساب في Mido Chat Ali. ابعت طلب صداقة لأي حد، وأول ما يقبل تقدر تكلمه.' }), q, list);
+    let tm = null;
+    async function load() {
+      const term = q.value.trim();
+      list.textContent = '...';
+      const r = await rpc('chat_people', { q: term });
+      const rows = r.ok ? await r.json() : [];
+      list.textContent = '';
+      if (!r.ok) { list.append(h('p', { class: 'hint center', text: 'حصلت مشكلة في التحميل. جرب تاني.' })); return; }
+      if (!rows.length) { list.append(h('p', { class: 'hint center', text: term ? 'مفيش حد بالاسم ده.' : 'لسه مفيش ناس تانية على التطبيق.' })); return; }
+      const lbl = { friends: 'صاحبك ✅', sent: 'طلب مستني', received: 'بعتلك طلب', blocked: 'مش متاح', me: 'إنت' };
+      rows.forEach(u => {
+        const act = u.rel === 'none' ? h('button', { class: 'mini', text: 'إضافة', on: { click: async function () {
+            this.disabled = true;
+            const r2 = await api('/rest/v1/chat_friends', { method: 'POST', body: JSON.stringify({ addressee: u.id }) });
+            if (r2.ok) { this.textContent = 'اتبعت'; toast('اتبعت طلب الصداقة'); } else { this.disabled = false; toast('مقدرناش نبعت الطلب'); }
+          } } }) : h('span', { class: 'hint small', text: lbl[u.rel] || '' });
+        list.append(h('div', { class: 'row' }, avatar(u.avatar_path),
+          h('div', { class: 'sp' }, h('b', { text: u.name }), h('div', { class: 'sub', text: u.username ? '@' + u.username : 'على Mido Chat Ali' })), act));
+      });
+    }
+    q.oninput = () => { clearTimeout(tm); tm = setTimeout(load, 350); };
+    await load();
+  }
+
   async function settingsView() {
     const body = h('div', { class: 'body' });
     view.append(h('div', { class: 'top' }, h('h1', { text: 'الإعدادات' })), body, bottomNav());
@@ -621,15 +653,16 @@
         ME.phone ? h('p', { class: 'hint small', text: 'رقم قديم محفوظ من نسخة قديمة: ' + pretty(ME.phone) }): null,
         h('p', { class: 'hint small', text: 'اسم المستخدم: ' + (ME.username || '—') + ' · رقم الدعوة: ' + ME.code }),
         h('button', { class: 'btn sec', text: 'المظهر: ' + (getTheme() === 'light' ? 'فاتح ☀️' : 'غامق 🌙') + ' (اضغط للتغيير)', on: { click: function () { setTheme(getTheme() === 'light' ? 'dark' : 'light'); show('settings'); } } }),
+      h('button', { class: 'btn sec', text: 'أظهرني في قائمة الناس: ' + (ME.discover === false ? 'مخفي 🔒' : 'ظاهر 👁') + ' (اضغط للتغيير)', on: { click: async () => { const v = ME.discover === false ? true : false; const r = await api('/rest/v1/chat_profiles?id=eq.' + ME.id, { method: 'PATCH', body: JSON.stringify({ discover: v }) }); if (r.ok) { ME.discover = v; toast(v ? 'بقيت ظاهر في قائمة الناس' : 'بقيت مخفي من قائمة الناس'); show('settings'); } else toast('حصلت مشكلة'); } } }),
       h('button', { class: 'btn sec', text: 'رابط الدعوة وإضافة صديق', on: { click: () => show('add') } }),
         pb,
         h('button', { class: 'btn sec', text: 'خلفية المحادثات', on: { click: () => wallPicker() } }),
-        window.SnapNative ? null : h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: 'https://github.com/mido-nour-tareeq/midochat/releases/download/v1.1/midochat.apk', text: 'حمّل التطبيق (أندرويد)' }),
+        window.SnapNative ? null : h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: 'https://github.com/mido-nour-tareeq/midochat/releases/latest/download/midochat.apk', text: 'حمّل التطبيق (أندرويد)' }),
         h('h4', { text: 'المحظورين' }), bl,
         h('button', { class: 'btn sec', text: 'الخصوصية والقواعد', on: { click: () => window.open('privacy.html', '_blank') } }),
         h('button', { class: 'btn sec', text: 'تسجيل خروج', on: { click: async () => { save(null); ME = null; location.hash = ''; location.reload(); } } }),
         h('button', { class: 'btn red', text: 'حذف حسابي نهائيا', on: { click: delAccount } }),
-        h('p', { class: 'hint small', text: 'النسخة 1.0. المكالمات مش موجودة في النسخة دي.' })));
+        h('p', { class: 'hint small', text: 'النسخة 1.2. المكالمات لسه مش موجودة.' })));
     const bs = await jget('/rest/v1/chat_blocks?select=blocked&blocker=eq.' + uid());
     if (!bs.length) bl.append(h('p', { class: 'hint small', text: 'مفيش حد محظور.' }));
     else {

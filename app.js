@@ -171,10 +171,10 @@
     const body = h('div', { class: 'body' });
     view.append(topBar(), body, bottomNav());
     if (tab === 'chats') {
-      statusStrip(holder);
       body.append(h('button', { class: 'fab', title: 'محادثة جديدة', 'aria-label': 'محادثة جديدة', on: { click: () => show('people') } }, h('svg', { width: '26', height: '26', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2.2', 'stroke-linecap': 'round' }, h('path', { d: 'M12 5v14' }), h('path', { d: 'M5 12h14' }))));
     }
     const holder = h('div'); body.prepend(holder);
+    if (tab === 'chats') statusStrip(holder);
     poll(async () => {
       if (tab === 'chats') await loadChats(holder); else await loadReqs(holder);
     }, 4000);

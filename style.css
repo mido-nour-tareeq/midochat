@@ -247,3 +247,26 @@ input,textarea{font:inherit;color:inherit}
 .fbar::-webkit-scrollbar{display:none}
 .fchip{flex:none;padding:8px 13px;border-radius:18px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:.8rem;cursor:pointer;font-family:inherit;white-space:nowrap}
 .fchip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* ---------- full-screen video player ---------- */
+.vplayer{position:fixed;inset:0;z-index:96;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.vptop{display:flex;align-items:center;gap:8px;padding:6px 8px;position:sticky;top:0;background:var(--bg);z-index:3;border-bottom:1px solid var(--line)}
+.vpback,.vpfs{width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:var(--ink);display:grid;place-items:center;flex:none;padding:0}
+.vpback:active,.vpfs:active{background:var(--btn2)}
+.vptt{flex:1;font-weight:700;font-size:.95rem;text-align:center}
+.vpwrap{width:100%;aspect-ratio:16/9;background:#000;position:relative;flex:none}
+.vpframe{width:100%;height:100%;border:0;display:block}
+.vplayer.vpfson .vpwrap{position:fixed;inset:0;z-index:99;aspect-ratio:auto}
+.vpbody{padding:12px 14px 44px}
+.vptitle{font-size:1.02rem;font-weight:700;line-height:1.65;margin:0 0 6px}
+.vpmeta{color:var(--mut);font-size:.82rem;margin-bottom:12px}
+.vpopen{display:inline-block;padding:9px 16px;border-radius:20px;background:var(--btn2);color:var(--btn2-ink);text-decoration:none;font-size:.84rem;font-weight:700}
+.vpadnote{color:var(--mut);font-size:.76rem;line-height:1.7;margin:12px 0 0}
+.vphead{font-weight:700;margin:22px 0 6px;font-size:.95rem}
+.vprelrow{display:flex;gap:10px;padding:9px 0;cursor:pointer;border-bottom:1px solid var(--line);align-items:flex-start}
+.vprelrow:active{opacity:.75}
+.vprelthumb{width:130px;flex:none;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:var(--fld)}
+.vprelthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.vprelinfo{min-width:0;flex:1}
+.vprelt{font-size:.82rem;font-weight:700;line-height:1.5;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vprels{font-size:.74rem;color:var(--mut);margin-top:4px}

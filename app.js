@@ -879,7 +879,7 @@
       card(
         row('الاسم', null, h('span', { text: ME.name }), () => editProfile()),
         row('الحالة', null, h('span', { text: ME.about || '—' }), () => editProfile()),
-        row('اسم المستخدم', null, h('span', { text: '@' + (ME.username || '—') }), () => copy('@' + (ME.username || ''), 'اتنسخ اسم المستخدم')),
+        row('اسم المستخدم', null, h('span', { dir: 'ltr', text: '@' + (ME.username || '—') }), () => copy('@' + (ME.username || ''), 'اتنسخ اسم المستخدم')),
         row('رقم الدعوة', 'اضغط تنسخه وتبعته لصاحبك', h('span', { text: ME.code }), () => copy(ME.code, 'اتنسخ رقم الدعوة')),
         row('إضافة صديق', 'رابط الدعوة والبحث', h('span', { text: '‹' }), () => show('add'))
       ),
@@ -903,7 +903,7 @@
         row('الإصدار', 'Mido Chat Ali', h('span', { text: '1.2' })),
         window.SnapNative ? row('التطبيق', 'انت شغال من تطبيق أندرويد ✅', null) : row('حمّل التطبيق', 'نسخة أندرويد (APK)', h('span', { text: '‹' }), () => { location.href = 'https://github.com/mido-nour-tareeq/midochat/releases/latest/download/midochat.apk'; })
       ),
-      head('الحساب'),
+      head('خروج وحذف'),
       card(
         row('تسجيل خروج', null, null, async () => { save(null); ME = null; location.hash = ''; location.reload(); }),
         row('حذف حسابي نهائيا', 'هيتمسح كل حاجة ومفيش رجوع', null, delAccount, 'red')

@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 47;
+  const APP_V = 48;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -393,6 +393,7 @@
       if (key === lastKey) return; lastKey = key;
       const atBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 120 || !msgs.childElementCount;
       msgs.textContent = ''; let day = '';
+      if (!l.length) msgs.append(h('div', { class: 'chatempty' }, h('div', { class: 'e', text: '👋' }), h('div', { text: G ? 'ابدأ الكلام مع المجموعة' : 'ابدأ الكلام، مفيش رسايل هنا لسه' })));
       for (const m of l) {
         const d = dayLabel(m.created_at); if (d !== day) { day = d; msgs.append(h('div', { class: 'day', text: d })); }
         msgs.append(bubble(m));

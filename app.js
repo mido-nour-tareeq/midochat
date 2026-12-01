@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 43;
+  const APP_V = 44;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -130,7 +130,7 @@
       if (inApp && window.SnapNative.openGoogle) { window.SnapNative.openGoogle(url); return; }
       location.href = url;
     };
-    a.append(...[h('img', { class: 'logo', src: 'icon-192.png', alt: '' }), h('h2', { class: 'center', text: 'Mido Chat Ali' }),
+    a.append(...[h('img', { class: 'logo', src: 'logo.svg', alt: '' }), h('h2', { class: 'center', text: 'Mido Chat Ali' }),
       h('p', { class: 'hint center', text: 'ادخل بحساب جوجل بتاعك' }), go, window.SnapNative ? codeBtn : null, msg,
       window.SnapNative ? null : h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: 'https://github.com/mido-nour-tareeq/midochat/releases/latest/download/midochat.apk', text: 'حمّل التطبيق' }),
       window.SnapNative ? null : h('div', { class: 'warn', style: 'line-height:1.9' }, h('b', { text: 'للآيفون 📱' }), h('div', { text: '١. افتح الموقع في سفاري.' }), h('div', { text: '٢. دوس على زر المشاركة (المربع اللي فيه سهم لفوق).' }), h('div', { text: '٣. اختار «إضافة إلى الشاشة الرئيسية» ثم «إضافة».' }), h('div', { text: '٤. افتح Mido Chat Ali من الأيقونة اللي على الشاشة. كده بيشتغل زي التطبيق وبتوصلك الإشعارات.' })),
@@ -165,7 +165,7 @@
       if (!r.ok) { go.disabled = false; msg.textContent = r.status === 409 ? 'اسم المستخدم ده محجوز. جرّب غيره.' : 'مقدرناش نحفظ البيانات. جرّب تاني.'; return; }
       boot();
     };
-    a.append(h('img', { class: 'logo', src: 'icon-192.png', alt: '' }), h('h2', { class: 'center', text: 'خطوة أخيرة' }),
+    a.append(h('img', { class: 'logo', src: 'logo.svg', alt: '' }), h('h2', { class: 'center', text: 'خطوة أخيرة' }),
       h('p', { class: 'hint center', text: 'اختار اسم مستخدم، صحابك هيضيفوك بيه أو برقم الدعوة.' }),
       un, nm, go, msg);
   }

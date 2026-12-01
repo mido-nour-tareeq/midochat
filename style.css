@@ -90,3 +90,12 @@ input,textarea{font:inherit;color:inherit}
 .btn.g:before{content:"G";display:inline-block;margin-inline-end:8px;font-weight:900}
 
 .aiav{display:flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--line);font-size:1.4rem;border-radius:50%;width:48px;height:48px;flex:none}
+
+.bnav{display:flex;background:var(--top);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.bnav button{flex:1;background:none;border:0;color:var(--tab-off);padding:7px 4px;font-size:.75rem;display:flex;flex-direction:column;align-items:center;gap:1px;position:relative}
+.bnav button .i{font-size:1.35rem}.bnav button.on{color:var(--top-ink);font-weight:700}
+.bnav .b{position:absolute;top:2px;inset-inline-start:calc(50% + 6px);background:var(--ink);color:var(--bg);border-radius:10px;font-size:.65rem;padding:0 5px}
+.vrow{display:flex;align-items:center;gap:8px;min-width:190px}
+.vp{width:36px;height:36px;border-radius:50%;border:0;background:var(--ink);color:var(--bg);flex:none;font-size:.95rem}
+.vbar{flex:1;height:4px;background:rgba(128,128,128,.45);border-radius:2px;overflow:hidden}.vbar i{display:block;height:100%;width:0;background:currentColor}
+.vt{font-size:.75rem;opacity:.8;min-width:34px}

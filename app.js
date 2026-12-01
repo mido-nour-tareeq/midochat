@@ -89,6 +89,7 @@
     a.append(h('img', { class: 'logo', src: 'icon-192.png', alt: '' }), h('h2', { class: 'center', text: 'ميدو شات' }),
       h('p', { class: 'hint center', text: 'ادخل بحساب جوجل بتاعك' }), go, msg,
       window.SnapNative ? null : h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: 'https://github.com/mido-nour-tareeq/midochat/releases/download/v1.1/midochat.apk', text: 'حمّل التطبيق' }),
+      window.SnapNative ? null : h('div', { class: 'warn', style: 'line-height:1.9' }, h('b', { text: 'للآيفون 📱' }), h('div', { text: '١. افتح الموقع في سفاري.' }), h('div', { text: '٢. دوس على زر المشاركة (المربع اللي فيه سهم لفوق).' }), h('div', { text: '٣. اختار «إضافة إلى الشاشة الرئيسية» ثم «إضافة».' }), h('div', { text: '٤. افتح ميدو شات من الأيقونة اللي على الشاشة. كده بيشتغل زي التطبيق وبتوصلك الإشعارات.' })),
       h('div', { class: 'warn', text: 'التسجيل بحساب جوجل بس، عشان نتأكد إن الإيميل بتاعك. مفيش باسورد ومفيش كود SMS. بعد الدخول هتختار اسم مستخدم تقدر صحابك يضيفوك بيه.' }),
       h('p', { class: 'hint small center' }, 'بالدخول إنت موافق على ', h('a', { href: 'privacy.html', target: '_blank', text: 'الخصوصية والقواعد' })));
   }
@@ -157,15 +158,15 @@
   let reqCount = 0;
   function topBar() {
     return h('div', { class: 'top' }, h('h1', { text: 'ميدو شات' }),
-      h('button', { text: '＋', title: 'إضافة صديق', on: { click: () => show('add') } }),
-      h('button', { text: '⚙️', title: 'الإعدادات', on: { click: () => show('settings') } }));
+      h('button', { text: '＋', title: 'إضافة صديق', on: { click: () => show('add') } }));
+  }
+  function bottomNav() {
+    const btn = (id, ic, label, extra) => h('button', { class: tab === id ? 'on' : '', on: { click: () => show(id) } }, h('span', { class: 'i', text: ic }), label, extra || null);
+    return h('div', { class: 'bnav' }, btn('chats', '💬', 'الدردشات'), btn('req', '👥', 'الطلبات', h('span', { class: 'b', id: 'rb', hidden: true })), btn('settings', '⚙️', 'الإعدادات'));
   }
   function mainView() {
     const body = h('div', { class: 'body' });
-    const tc = h('button', { class: tab === 'chats' ? 'on' : '', text: 'الدردشات', on: { click: () => show('chats') } });
-    const tr = h('button', { class: tab === 'req' ? 'on' : '' }, 'الطلبات', h('span', { class: 'b', id: 'rb', hidden: true }));
-    tr.onclick = () => show('req');
-    view.append(topBar(), h('div', { class: 'tabs' }, tc, tr), body);
+    view.append(topBar(), body, bottomNav());
     if (tab === 'chats') {
       body.append(h('button', { class: 'fab', text: '＋', on: { click: () => show('add') } }));
     }
@@ -266,15 +267,28 @@
     const fileIn = h('input', { type: 'file', accept: 'image/*', hidden: true });
     const box = h('div', { class: 'box' }, ta, h('button', { class: 'ic', text: '📎', on: { click: () => fileIn.click() } }));
     const comp = h('div', { class: 'comp' }, box, sendBtn, fileIn);
-    const menuBtn = h('button', { text: '⋮', on: { click: () => menu([['حظر ' + fname, () => blockUser(cur, fname), true], ['إبلاغ عن ' + fname, () => reportUser(cur, fname), true], ['حذف الصداقة', () => unfriend(cur), true]]) } });
-    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('chats') } }), avatar(fav, ''), h('h1', { text: fname, style: 'font-size:1.05rem' }), menuBtn), wrap, comp);
+    const tsub = h('div', { class: 'hint small', style: 'height:1em;font-size:.75rem' });
+    const menuBtn = h('button', { text: '⋮', on: { click: () => menu([['تغيير الخلفية', () => wallPicker()], ['حظر ' + fname, () => blockUser(cur, fname), true], ['إبلاغ عن ' + fname, () => reportUser(cur, fname), true], ['حذف الصداقة', () => unfriend(cur), true]]) } });
+    view.append(h('div', { class: 'top' }, h('button', { text: '→', on: { click: () => show('chats') } }), avatar(fav, ''), h('div', { style: 'flex:1;min-width:0' }, h('h1', { text: fname, style: 'font-size:1.05rem' }), tsub), menuBtn), wrap, comp);
+    wallApply(wrap);
     view.querySelector('.top .av').style.cssText = 'width:38px;height:38px';
     const upd = () => { sendBtn.textContent = ta.value.trim() ? '➤' : '🎤'; ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 110) + 'px'; };
-    ta.addEventListener('input', upd);
+    let lastTyp = 0;
+    ta.addEventListener('input', () => { upd(); if (ta.value.trim() && Date.now() - lastTyp > 2500) { lastTyp = Date.now(); api('/rest/v1/chat_typing', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ to_id: cur, at: new Date().toISOString() }) }).catch(() => { }); } });
+    async function typingCheck() {
+      try {
+        const r = await api('/rest/v1/chat_typing?select=at&user_id=eq.' + cur + '&to_id=eq.' + uid()); if (!r.ok) return;
+        const l = await r.json(); const srv = Date.parse(r.headers.get('date') || '') || Date.now();
+        tsub.textContent = l[0] && srv - Date.parse(l[0].at) < 5000 ? 'بيكتب...' : '';
+      } catch (e) { }
+    }
     let lastKey = '';
+    const hid = new Set(); let hidLoaded = false;
     async function load() {
+      if (!hidLoaded) { (await jget('/rest/v1/chat_hidden?select=msg_id&limit=2000')).forEach(x => hid.add(x.msg_id)); hidLoaded = true; }
+      typingCheck();
       const q = '/rest/v1/chat_messages?select=*&or=(and(sender.eq.' + uid() + ',recipient.eq.' + cur + '),and(sender.eq.' + cur + ',recipient.eq.' + uid() + '))&order=id.desc&limit=100';
-      const l = (await jget(q)).reverse();
+      const l = (await jget(q)).reverse().filter(m => !hid.has(m.id));
       const key = l.map(m => m.id + ':' + (m.read_at ? 1 : 0)).join(',');
       if (key === lastKey) return; lastKey = key;
       const atBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 120 || !msgs.childElementCount;
@@ -294,17 +308,32 @@
         media(m.path, 'chat').then(u => { if (u) { im.src = u; im.onclick = () => { const v = h('div', { class: 'viewer' }, h('img', { src: u }), h('button', { text: '✕', on: { click: () => v.remove() } })); document.body.append(v); }; } });
         if (m.body) b.append(h('div', { text: m.body }));
       } else if (m.kind === 'voice') {
-        const au = h('audio', { controls: true, preload: 'none' }); b.append(au);
-        media(m.path, 'chat').then(u => { if (u) au.src = u; });
+        const pb = h('button', { class: 'vp', text: '▶' }), fill = h('i'), lab = h('span', { class: 'vt', text: fmtDur(m.dur || 0) });
+        const track = h('div', { class: 'vbar' }, fill); let au = null;
+        pb.onclick = async () => {
+          if (au && !au.paused) { au.pause(); pb.textContent = '▶'; return; }
+          if (!au) {
+            const u = await media(m.path, 'chat'); if (!u) return toast('مقدرناش نحمل الرسالة');
+            au = new Audio(u);
+            au.ontimeupdate = () => { const d = m.dur || au.duration || 1; fill.style.width = Math.min(100, au.currentTime / d * 100) + '%'; lab.textContent = fmtDur(au.currentTime); };
+            au.onended = () => { pb.textContent = '▶'; fill.style.width = '0'; lab.textContent = fmtDur(m.dur || 0); };
+          }
+          try { await au.play(); pb.textContent = '⏸'; } catch (e) { toast('الجهاز ده مش قادر يشغل الرسالة الصوتية دي'); }
+        };
+        b.append(h('div', { class: 'vrow' }, pb, track, lab));
       } else b.append(h('div', { text: m.body }));
       const t = h('div', { class: 't' }, hm(m.created_at));
       if (mine) t.append(h('span', { class: 'k' + (m.read_at ? ' r' : ''), text: m.read_at ? '✓✓' : '✓' }));
       b.append(t);
-      if (mine) b.addEventListener('contextmenu', e => { e.preventDefault(); delMsg(m); });
-      if (mine) { let tm; b.addEventListener('touchstart', () => { tm = setTimeout(() => delMsg(m), 650); }); b.addEventListener('touchend', () => clearTimeout(tm)); b.addEventListener('touchmove', () => clearTimeout(tm)); }
+      b.addEventListener('contextmenu', e => { e.preventDefault(); delMsg(m); });
+      { let tm; b.addEventListener('touchstart', () => { tm = setTimeout(() => delMsg(m), 600); }); b.addEventListener('touchend', () => clearTimeout(tm)); b.addEventListener('touchmove', () => clearTimeout(tm)); }
       return b;
     }
-    function delMsg(m) { menu([['حذف الرسالة للطرفين', async () => { if (m.path) await delObj(m.path); await api('/rest/v1/chat_messages?id=eq.' + m.id, { method: 'DELETE' }); lastKey = ''; load(); }, true]]); }
+    function delMsg(m) {
+      const items = [['حذف عندي بس', async () => { await api('/rest/v1/chat_hidden', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ msg_id: m.id }) }); hid.add(m.id); lastKey = ''; load(); }, true]];
+      if (m.sender === uid()) items.unshift(['حذف للجميع', async () => { if (m.path) await delObj(m.path); await api('/rest/v1/chat_messages?id=eq.' + m.id, { method: 'DELETE' }); lastKey = ''; load(); }, true]);
+      menu(items);
+    }
     async function sendRow(row) {
       const r = await api('/rest/v1/chat_messages', { method: 'POST', body: JSON.stringify(Object.assign({ recipient: cur }, row)) });
       if (!r.ok) { toast('مقدرناش نبعت. ممكن تكون محظور أو الصداقة اتمسحت.'); return false; }
@@ -318,20 +347,45 @@
     }
     fileIn.onchange = async () => {
       const f0 = fileIn.files[0]; fileIn.value = ''; if (!f0) return;
-      toast('بيتبعت...');
-      try {
-        const blob = await shrink(f0); const p = await upload(blob, 'jpg', 'image/jpeg');
-        if (!p) return toast('مقدرناش نرفع الصورة');
-        if (!(await sendRow({ kind: 'image', path: p }))) await delObj(p);
-      } catch (e) { toast('الصورة دي مش مدعومة'); }
+      let blob; try { blob = await shrink(f0); } catch (e) { return toast('الصورة دي مش مدعومة'); }
+      const url = URL.createObjectURL(blob);
+      const cap = h('input', { class: 'fld', placeholder: 'اكتب تعليق (اختياري)', maxlength: 300 });
+      const go = h('button', { class: 'btn', text: 'إرسال ➤' });
+      const s = modal([h('img', { src: url, style: 'max-width:100%;max-height:50vh;display:block;margin:0 auto;border-radius:10px' }), cap, go, h('button', { class: 'btn sec', text: 'إلغاء', on: { click: () => { URL.revokeObjectURL(url); s.remove(); } } })], true);
+      go.onclick = async () => {
+        go.disabled = true; go.textContent = 'بيتبعت...';
+        const p = await upload(blob, 'jpg', 'image/jpeg'); URL.revokeObjectURL(url);
+        if (!p) { s.remove(); return toast('مقدرناش نرفع الصورة'); }
+        s.remove();
+        if (!(await sendRow({ kind: 'image', path: p, body: cap.value.trim().slice(0, 300) }))) await delObj(p);
+      };
     };
-    sendBtn.onclick = async () => {
-      if (ta.value.trim()) return sendText();
-      if (!recState) return startRec(sendBtn, box, ta, comp);
+    sendBtn.style.touchAction = 'none'; sendBtn.style.userSelect = 'none'; sendBtn.style.webkitUserSelect = 'none'; sendBtn.style.webkitTouchCallout = 'none';
+    sendBtn.addEventListener('contextmenu', e => e.preventDefault());
+    let held = false, sx = 0, sy = 0, away = false, tdown = 0;
+    sendBtn.addEventListener('click', () => { if (ta.value.trim()) sendText(); });
+    sendBtn.addEventListener('pointerdown', async e => {
+      if (ta.value.trim() || recState) return;
+      held = true; away = false; sx = e.clientX; sy = e.clientY; tdown = Date.now();
+      try { sendBtn.setPointerCapture(e.pointerId); } catch (x) { }
+      await startRec(sendBtn, box, ta, comp);
+      if (!held && recState) cancelRec();
+    });
+    sendBtn.addEventListener('pointermove', e => {
+      if (!held || !recState) return; const far = Math.hypot(e.clientX - sx, e.clientY - sy) > 90;
+      if (far !== away) { away = far; recState.bar.style.opacity = far ? '.5' : '1'; }
+    });
+    const endHold = async cancel => {
+      if (!held) return; held = false;
+      if (!recState) return;
+      if (cancel || away) { cancelRec(); return; }
+      if (Date.now() - tdown < 700) { cancelRec(); toast('دوس مطولاً واتكلم، وسيب عشان يتبعت'); return; }
       const r = await stopRec(); if (!r) return;
       const p = await upload(r.blob, r.ext, r.type); if (!p) return toast('مقدرناش نرفع الرسالة الصوتية');
       if (!(await sendRow({ kind: 'voice', path: p, dur: r.dur }))) await delObj(p);
     };
+    sendBtn.addEventListener('pointerup', () => endHold(false));
+    sendBtn.addEventListener('pointercancel', () => endHold(true));
     ta.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && window.innerWidth > 700) { e.preventDefault(); sendText(); } });
     poll(load, 2500);
   }
@@ -347,18 +401,45 @@
   }
   async function delObj(p) { try { await api('/storage/v1/object/chat/' + p, { method: 'DELETE', headers: { 'Content-Type': '' } }); } catch (e) { } }
 
+  // ---------- wallpaper ----------
+  const WALLS = [['', 'الافتراضي'], ['#0b141a', 'أسود'], ['#1f2c34', 'رمادي غامق'], ['#0d3b2e', 'أخضر غامق'], ['#1a2a4a', 'أزرق غامق'], ['#3a1f2b', 'نبيتي'], ['#efeae2', 'فاتح'], ['#d9e7f2', 'سماوي']];
+  const wallGet = () => { try { return localStorage.getItem('mc_wall') || ''; } catch (e) { return ''; } };
+  function wallApply(el) {
+    const w = wallGet(); if (!el) return;
+    el.style.backgroundImage = ''; el.style.backgroundColor = ''; el.style.backgroundSize = '';
+    if (!w) return;
+    if (w.startsWith('data:')) { el.style.backgroundImage = 'url(' + w + ')'; el.style.backgroundSize = 'cover'; el.style.backgroundPosition = 'center'; }
+    else el.style.backgroundColor = w, el.style.backgroundImage = 'none';
+  }
+  function wallPicker(after) {
+    const set = v => { try { localStorage.setItem('mc_wall', v); } catch (e) { toast('الصورة كبيرة قوي'); } wallApply($('chatbg')); after && after(); };
+    const file = h('input', { type: 'file', accept: 'image/*', hidden: true });
+    const grid = h('div', { style: 'display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0' });
+    WALLS.forEach(([c, n]) => grid.append(h('button', { title: n, style: 'height:54px;border-radius:10px;border:2px solid var(--line);background:' + (c || 'repeating-linear-gradient(45deg,#888,#888 4px,#555 4px,#555 8px)'), on: { click: () => { set(c); s.remove(); } } })));
+    file.onchange = async () => {
+      const f0 = file.files[0]; if (!f0) return;
+      try {
+        const bmp = await createImageBitmap(f0); const sc = Math.min(1, 900 / Math.max(bmp.width, bmp.height)); const c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * sc); c.height = Math.round(bmp.height * sc); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        set(c.toDataURL('image/jpeg', 0.7)); s.remove();
+      } catch (e) { toast('الصورة دي مش مدعومة'); }
+    };
+    const s = modal([h('h3', { text: 'خلفية المحادثات' }), grid, h('button', { class: 'btn', text: 'اختار صورة من الجهاز', on: { click: () => file.click() } }), file, h('button', { class: 'btn sec', text: 'إغلاق', on: { click: () => s.remove() } })], true);
+  }
+  const fmtDur = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+
   // ---------- voice notes ----------
   async function startRec(btn, box, ta, comp) {
     if (!navigator.mediaDevices || !window.MediaRecorder) return toast('المتصفح ده مش بيدعم تسجيل الصوت');
     let stream;
     try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (e) { return toast('اسمح للتطبيق بالميكروفون'); }
-    const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg'];
+    const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'];
     const type = types.find(t => MediaRecorder.isTypeSupported(t)) || '';
     const mr = new MediaRecorder(stream, type ? { mimeType: type } : {}); const chunks = [];
     mr.ondataavailable = e => e.data.size && chunks.push(e.data);
     mr.start(250);
     const t0 = Date.now(); const lab = h('span', { text: '0:00' });
-    const bar = h('div', { class: 'recbar' }, h('span', { text: '● بيسجل' }), lab, h('button', { class: 'link', text: 'إلغاء', style: 'margin-inline-start:auto;color:#667781', on: { click: cancelRec } }));
+    const bar = h('div', { class: 'recbar' }, h('span', { text: '● بيسجل' }), lab, h('span', { class: 'hint small', style: 'margin-inline-start:auto;font-weight:400', text: 'اسحب بعيد للإلغاء' }));
     box.hidden = true; comp.insertBefore(bar, btn); btn.textContent = '➤'; btn.classList.add('rec');
     const tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); lab.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); if (s >= 180) btn.click(); }, 500);
     recState = { mr, stream, chunks, t0, bar, box, btn, tick, type: mr.mimeType || type || 'audio/webm' };
@@ -459,7 +540,7 @@
   // ---------- settings ----------
   async function settingsView() {
     const body = h('div', { class: 'body' });
-    view.append(backBar('الإعدادات'), body);
+    view.append(h('div', { class: 'top' }, h('h1', { text: 'الإعدادات' })), body, bottomNav());
     const pic = avatar(ME.avatar_path, 'big'); const file = h('input', { type: 'file', accept: 'image/*', hidden: true });
     file.onchange = async () => {
       const f0 = file.files[0]; if (!f0) return;
@@ -486,6 +567,7 @@
         h('button', { class: 'btn sec', text: 'المظهر: ' + (getTheme() === 'light' ? 'فاتح ☀️' : 'غامق 🌙') + ' (اضغط للتغيير)', on: { click: function () { setTheme(getTheme() === 'light' ? 'dark' : 'light'); show('settings'); } } }),
       h('button', { class: 'btn sec', text: 'رابط الدعوة وإضافة صديق', on: { click: () => show('add') } }),
         pb,
+        h('button', { class: 'btn sec', text: 'خلفية المحادثات', on: { click: () => wallPicker() } }),
         window.SnapNative ? null : h('a', { class: 'btn sec', style: 'display:block;text-align:center;text-decoration:none', href: 'https://github.com/mido-nour-tareeq/midochat/releases/download/v1.1/midochat.apk', text: 'حمّل التطبيق (أندرويد)' }),
         h('h4', { text: 'المحظورين' }), bl,
         h('button', { class: 'btn sec', text: 'الخصوصية والقواعد', on: { click: () => window.open('privacy.html', '_blank') } }),

@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 66;
+  const APP_V = 67;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1764,7 +1764,13 @@
     view.replaceChildren();
     const body = h('div', { class: 'body' });
     view.append(h('div', { class: 'top' }, h('h1', { text: 'بث مباشر' }), h('button', { text: '✕', on: { click: () => show('chats') } })), body, bottomNav());
-    const NILE = Array.isArray(window.NILE) ? window.NILE : [];
+    let NILE = Array.isArray(window.NILE) ? window.NILE : [];
+    if (!NILE.length) {
+      const sc = document.createElement('script');
+      sc.src = 'nile.js?v=' + APP_V;
+      sc.onload = () => { NILE = Array.isArray(window.NILE) ? window.NILE : []; drawList(); };
+      document.head.appendChild(sc);
+    }
     const q = h('input', { class: 'fld', placeholder: 'دوّر باسم القناة أو التردد', style: 'margin:6px 12px 6px;width:calc(100% - 24px);box-sizing:border-box' });
     const chips = h('div', { class: 'chips', style: 'padding:0 12px 6px;flex-wrap:wrap' });
     const list = h('div', { style: 'padding:0 12px 24px' });

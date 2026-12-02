@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 71;
+  const APP_V = 72;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1766,8 +1766,14 @@
     view.append(h('div', { class: 'top' }, h('h1', { text: 'بث مباشر' }), h('button', { text: '✕', on: { click: () => show('chats') } })), body, bottomNav());
     const LIVE_PLAY = [
       { name: 'القاهرة والناس', vid: 'RBYbt3n9Zs8', short: 'ق ن' },
+      { name: 'القاهرة الإخبارية', vid: 'VZMzHkbPIwI', short: 'ق إ' },
       { name: 'راديو القرآن الكريم', vid: 'dVQTNGs4LmA', short: 'ق ر' },
-      { name: 'قناة أسرتنا (أطفال)', vid: 'P6o0nsiFcxU', short: 'أ س' }
+      { name: 'قناة أسرتنا (أطفال)', vid: 'P6o0nsiFcxU', short: 'أ س' },
+      { name: 'كرتون نتورك', vid: 'DCOwDr3NaeA', short: 'ك ن' },
+      { name: 'الجزيرة الآن', vid: 'bNyUyrR0PHo', short: 'ج ز' },
+      { name: 'العربية', vid: 'n7eQejkXbnM', short: 'ع ب' },
+      { name: 'الحدث', vid: 'au8t81S0tag', short: 'ح د' },
+      { name: 'العربي — أخبار', vid: 'e2RgSa1Wt5o', short: 'ع ر' }
     ];
     const frame = h('div', { class: 'tvframe' }, h('div', { class: 'tvph' }, h('div', { style: 'font-size:2rem', text: '📺' }), h('div', { text: 'اختار قناة من تحت' })));
     const cap = h('div', { class: 'tvcap' }, h('span', { class: 'tvdot' }), h('span', { text: 'اختار قناة من تحت' }));

@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 72;
+  const APP_V = 73;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1764,41 +1764,79 @@
     view.replaceChildren();
     const body = h('div', { class: 'body' });
     view.append(h('div', { class: 'top' }, h('h1', { text: 'بث مباشر' }), h('button', { text: '✕', on: { click: () => show('chats') } })), body, bottomNav());
-    const LIVE_PLAY = [
-      { name: 'القاهرة والناس', vid: 'RBYbt3n9Zs8', short: 'ق ن' },
-      { name: 'القاهرة الإخبارية', vid: 'VZMzHkbPIwI', short: 'ق إ' },
-      { name: 'راديو القرآن الكريم', vid: 'dVQTNGs4LmA', short: 'ق ر' },
-      { name: 'قناة أسرتنا (أطفال)', vid: 'P6o0nsiFcxU', short: 'أ س' },
-      { name: 'كرتون نتورك', vid: 'DCOwDr3NaeA', short: 'ك ن' },
-      { name: 'الجزيرة الآن', vid: 'bNyUyrR0PHo', short: 'ج ز' },
-      { name: 'العربية', vid: 'n7eQejkXbnM', short: 'ع ب' },
-      { name: 'الحدث', vid: 'au8t81S0tag', short: 'ح د' },
-      { name: 'العربي — أخبار', vid: 'e2RgSa1Wt5o', short: 'ع ر' }
+    const LIVE_EG = [
+      { name: "القاهرة والناس", vid: "RBYbt3n9Zs8", short: "ا و" },
+      { name: "القاهرة الإخبارية", vid: "VZMzHkbPIwI", short: "ا ا" },
+      { name: "راديو القرآن الكريم — القاهرة", vid: "dVQTNGs4LmA", short: "ر ا" },
+      { name: "قناة أسرتنا (أطفال)", vid: "P6o0nsiFcxU", short: "ق أ" },
+      { name: "ماسبيرو دراما", vid: "oEUNOgvim1s", short: "م د" },
+      { name: "شمس TV", vid: "VTuwUcup2Fc", short: "ش T" },
+      { name: "غزال دراما 24/7", vid: "FVrOapNJCfk", short: "غ د" }
+    ];
+    const LIVE_AR = [
+      { name: "الجزيرة الآن", vid: "bNyUyrR0PHo", short: "ا ا" },
+      { name: "الجزيرة", vid: "FelGGahCbS8", short: "ال" },
+      { name: "العربية", vid: "n7eQejkXbnM", short: "ال" },
+      { name: "الحدث", vid: "au8t81S0tag", short: "ال" },
+      { name: "العربي — أخبار", vid: "e2RgSa1Wt5o", short: "ا أ" },
+      { name: "سكاي نيوز عربية", vid: "ppgTP8xQQsM", short: "س ن" },
+      { name: "الشرق", vid: "f6VpkfV7m4Y", short: "ال" },
+      { name: "BBC عربي", vid: "O1pGmVtj2Y8", short: "B ع" },
+      { name: "الميادين", vid: "oIuWBQeglfs", short: "ال" },
+      { name: "فرانس 24 عربي", vid: "93g513Uth98", short: "ف 2" },
+      { name: "DW عربية", vid: "AGkp2AL8e7o", short: "D ع" },
+      { name: "TRT عربي", vid: "b-fcHOnDXDc", short: "T ع" },
+      { name: "رؤيا", vid: "A1cZxijueg4", short: "رؤ" },
+      { name: "قناة الإخبارية", vid: "iw0YDBYgaUU", short: "ق ا" },
+      { name: "العربية FM", vid: "73r09e4BxVA", short: "ا F" },
+      { name: "كرتون نتورك", vid: "DCOwDr3NaeA", short: "ك ن" },
+      { name: "وناسة أطفال", vid: "rnFY4LptMoA", short: "و أ" },
+      { name: "بيبي بو", vid: "VeHEr1p5GMQ", short: "ب ب" },
+      { name: "كارتون بوكس", vid: "8gL_NiDmV9M", short: "ك ب" },
+      { name: "ترتيل — قرآن", vid: "WII_IK1vmB0", short: "ت ق" },
+      { name: "نصيحة — قرآن", vid: "KRfHM4-NHqY", short: "ن ق" },
+      { name: "ترياق قرآني", vid: "ljIdD6Bjaq8", short: "ت ق" },
+      { name: "نور الإحسان", vid: "wneQglPB5gk", short: "ن ا" },
+      { name: "الشارقة — قرآن", vid: "PGNdDQLCPy4", short: "ا ق" }
     ];
     const frame = h('div', { class: 'tvframe' }, h('div', { class: 'tvph' }, h('div', { style: 'font-size:2rem', text: '📺' }), h('div', { text: 'اختار قناة من تحت' })));
     const cap = h('div', { class: 'tvcap' }, h('span', { class: 'tvdot' }), h('span', { text: 'اختار قناة من تحت' }));
     const screen = h('div', { class: 'tv' }, frame, cap);
-    const strip = h('div', { class: 'tvstrip' });
+    const grid = h('div', { class: 'tvgrid' });
+    const count = h('div', { class: 'hint small center', style: 'padding:2px 12px 4px', text: '' });
+    const search = h('input', { class: 'tvsearch', type: 'search', placeholder: 'دور على قناة بالاسم…' });
     const play = (c) => {
       frame.textContent = '';
       frame.append(h('iframe', { src: 'https://www.youtube.com/embed/' + c.vid + '?autoplay=1&playsinline=1', allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, frameborder: '0' }));
       cap.textContent = '';
       cap.append(h('span', { class: 'tvdot on' }), h('span', { text: c.name }));
-      [...strip.children].forEach(el => el.classList.toggle('on', el.dataset.vid === c.vid));
+      [...grid.querySelectorAll('.tvch')].forEach(el => el.classList.toggle('on', el.dataset.vid === c.vid));
     };
-    LIVE_PLAY.forEach(c => {
+    const card = (c) => {
       const btn = h('button', { class: 'tvch' }, h('span', { class: 'tvav', text: c.short }), h('span', { class: 'tvn', text: c.name }));
       btn.dataset.vid = c.vid;
       btn.addEventListener('click', () => play(c));
-      strip.append(btn);
-    });
-    body.append(screen, h('div', { class: 'set-head', text: 'قنوات بتشتغل جوه التطبيق' }), strip);
+      return btn;
+    };
+    const draw = (q) => {
+      const k = String(q || '').trim();
+      const eg = LIVE_EG.filter(c => !k || c.name.includes(k));
+      const ar = LIVE_AR.filter(c => !k || c.name.includes(k));
+      grid.replaceChildren();
+      if (eg.length) { grid.append(h('div', { class: 'tvghead', text: 'قنوات مصرية' })); eg.forEach(c => grid.append(card(c))); }
+      if (ar.length) { grid.append(h('div', { class: 'tvghead', text: 'قنوات عربية' })); ar.forEach(c => grid.append(card(c))); }
+      if (!eg.length && !ar.length) grid.append(h('div', { class: 'hint small center', style: 'padding:16px', text: 'مفيش قناة بالاسم دا' }));
+      count.textContent = (eg.length + ar.length) + ' قناة بتشتغل جوه التطبيق';
+    };
+    search.addEventListener('input', () => draw(search.value));
+    draw('');
+    body.append(screen, search, count, grid);
     body.append(h('div', { class: 'set-head', text: 'قنوات ليها بث رسمي على يوتيوب' }));
     LIVE_ALL.forEach(c => body.append(h('div', { class: 'row', on: { click: () => window.open('https://www.youtube.com/channel/' + c.ch + '/live', '_blank') } },
       h('div', { class: 'av aiav', text: '📺' }),
       h('div', { class: 'sp' }, h('b', { text: c.name }), h('div', { class: 'sub', text: 'افتح البث الرسمي على يوتيوب' })),
       h('span', { text: '‹' }))));
-    body.append(h('p', { class: 'hint small center', style: 'padding:14px 18px 26px;line-height:1.7', text: 'قنوات رسمية بس. مفيش بث من أي مصدر غير رسمي، ومفيش روابط مسروقة.' }));
+    body.append(h('p', { class: 'hint small center', style: 'padding:14px 18px 26px;line-height:1.7', text: 'قنوات رسمية بس، وكل قناة فوق بتشتغل جوه التطبيق. مفيش بث من أي مصدر غير رسمي.' }));
   }
 
   // ---------- watchlist ----------

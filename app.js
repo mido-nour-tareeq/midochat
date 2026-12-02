@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 68;
+  const APP_V = 70;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1764,65 +1764,35 @@
     view.replaceChildren();
     const body = h('div', { class: 'body' });
     view.append(h('div', { class: 'top' }, h('h1', { text: 'بث مباشر' }), h('button', { text: '✕', on: { click: () => show('chats') } })), body, bottomNav());
-    let NILE = Array.isArray(window.NILE) ? window.NILE : [];
-    if (!NILE.length) {
-      const sc = document.createElement('script');
-      sc.src = 'nile.js?v=' + APP_V;
-      sc.onload = () => { NILE = Array.isArray(window.NILE) ? window.NILE : []; drawList(); };
-      document.head.appendChild(sc);
-    }
-    const q = h('input', { class: 'fld', placeholder: 'دوّر باسم القناة أو التردد', style: 'margin:6px 12px 6px;width:calc(100% - 24px);box-sizing:border-box' });
-    const chips = h('div', { class: 'chips', style: 'padding:0 12px 6px;flex-wrap:wrap' });
-    const list = h('div', { style: 'padding:0 12px 24px' });
-    body.append(
-      h('p', { class: 'hint small center', style: 'padding:8px 16px 4px;line-height:1.7', text: 'دليل القنوات بتردداتها على نايل سات ويوتلسات. القناة بتتفرج عليها من الرسيفر على التردد المكتوب. التطبيق مش بيعرض بث جواه: لينك البث بيتغير مع كل بث جديد، ومش كل قناة بتسمح بالتشغيل بره يوتيوب.' }),
-      h('div', { class: 'set-head', text: 'قنوات ليها بث رسمي على يوتيوب' }),
-      ...LIVE_ALL.map(c => h('div', { class: 'row', on: { click: () => window.open('https://www.youtube.com/channel/' + c.ch + '/live', '_blank') } },
-        h('div', { class: 'av aiav', text: '📺' }),
-        h('div', { class: 'sp' }, h('b', { text: c.name }), h('div', { class: 'sub', text: 'افتح البث الرسمي على يوتيوب' })),
-        h('span', { text: '‹' }))),
-      h('div', { class: 'set-head', text: NILE.length ? 'دليل الترددات (' + NILE.length + ' قناة)' : 'دليل الترددات' }),
-      chips, q, list,
-      h('p', { class: 'hint small center', style: 'padding:6px 18px 26px;line-height:1.7', text: 'الترددات من دليل نايل سات. قنوات رسمية بس، ومفيش روابط بث مسروقة.' })
-    );
     const LIVE_PLAY = [
-      { name: 'القاهرة والناس', vid: 'RBYbt3n9Zs8' },
-      { name: 'راديو القرآن الكريم — القاهرة', vid: 'dVQTNGs4LmA' },
-      { name: 'قناة أسرتنا (أطفال)', vid: 'P6o0nsiFcxU' }
+      { name: 'القاهرة والناس', vid: 'RBYbt3n9Zs8', short: 'ق ن' },
+      { name: 'راديو القرآن الكريم', vid: 'dVQTNGs4LmA', short: 'ق ر' },
+      { name: 'قناة أسرتنا (أطفال)', vid: 'P6o0nsiFcxU', short: 'أ س' }
     ];
-    const playSec = h('div');
-    body.append(playSec);
-    playSec.append(h('div', { class: 'set-head', text: 'بث شغال دلوقتي جوه التطبيق' }));
+    const frame = h('div', { class: 'tvframe' });
+    const cap = h('div', { class: 'tvcap' }, h('span', { class: 'tvdot' }), h('span', { text: 'اختار قناة من تحت' }));
+    const screen = h('div', { class: 'tv' }, frame, cap);
+    const strip = h('div', { class: 'tvstrip' });
+    const play = (c) => {
+      frame.textContent = '';
+      frame.append(h('iframe', { src: 'https://www.youtube.com/embed/' + c.vid + '?autoplay=1&playsinline=1', allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, frameborder: '0' }));
+      cap.textContent = '';
+      cap.append(h('span', { class: 'tvdot on' }), h('span', { text: c.name }));
+      [...strip.children].forEach(el => el.classList.toggle('on', el.dataset.vid === c.vid));
+    };
     LIVE_PLAY.forEach(c => {
-      const ph = h('div', { class: 'lvph' });
-      const yt = 'https://www.youtube.com/watch?v=' + c.vid;
-      const head = () => h('div', { class: 'lvname' }, h('b', { text: c.name }), h('span', { class: 'wpill watching', text: 'مباشر' }));
-      ph.append(head(), h('button', { class: 'btn', text: 'شغّل البث', on: { click: () => {
-        ph.textContent = '';
-        ph.append(head(), h('div', { class: 'lvframe' }, h('iframe', { src: 'https://www.youtube.com/embed/' + c.vid + '?autoplay=1&playsinline=1', allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, frameborder: '0' })), h('div', { class: 'row lvopen', on: { click: () => window.open(yt, '_blank') } }, h('div', { class: 'sp' }, h('b', { text: 'افتح على يوتيوب' })), h('span', { text: '‹' })));
-      } } }));
-      playSec.append(ph);
+      const btn = h('button', { class: 'tvch' }, h('span', { class: 'tvav', text: c.short }), h('span', { class: 'tvn', text: c.name }));
+      btn.dataset.vid = c.vid;
+      btn.addEventListener('click', () => play(c));
+      strip.append(btn);
     });
-    body.insertBefore(playSec, body.children[1] || null);
-    let cat = 'الكل';
-    const cats = ['الكل'];
-    NILE.forEach(r => { if (r[1] && cats.indexOf(r[1]) < 0) cats.push(r[1]); });
-    const drawChips = () => {
-      chips.textContent = '';
-      cats.slice(0, 9).forEach(c => chips.append(h('button', { class: 'chip' + (cat === c ? ' on' : ''), text: c, on: { click: () => { cat = c; drawChips(); drawList(); } } })));
-    };
-    const drawList = () => {
-      const term = (q.value || '').trim();
-      const rows = NILE.filter(r => (cat === 'الكل' || r[1] === cat) && (!term || (r[0] + ' ' + r[2] + ' ' + r[6]).indexOf(term) >= 0));
-      list.textContent = '';
-      if (!rows.length) { list.append(h('p', { class: 'hint small center', style: 'padding:16px', text: NILE.length ? 'مفيش قناة بالاسم ده.' : 'دليل الترددات مش متحمّل دلوقتي.' })); return; }
-      rows.slice(0, 60).forEach(r => list.append(h('div', { class: 'row' },
-        h('div', { class: 'av aiav', text: '📡' }),
-        h('div', { class: 'sp' }, h('b', { text: r[0] }), h('div', { class: 'sub', text: r[2] + ' ' + r[3] + ' · SR ' + r[4] }), h('div', { class: 'sub', style: 'opacity:.65', text: r[6] })))));
-      if (rows.length > 60) list.append(h('p', { class: 'hint small center', style: 'padding:8px', text: 'ظهر أول 60 قناة من ' + rows.length + '. اكتب في البحث يقلّ.' }));
-    };
-    q.addEventListener('input', drawList);
-    drawChips(); drawList();
+    body.append(screen, h('div', { class: 'set-head', text: 'قنوات بتشتغل جوه التطبيق' }), strip);
+    body.append(h('div', { class: 'set-head', text: 'قنوات ليها بث رسمي على يوتيوب' }));
+    LIVE_ALL.forEach(c => body.append(h('div', { class: 'row', on: { click: () => window.open('https://www.youtube.com/channel/' + c.ch + '/live', '_blank') } },
+      h('div', { class: 'av aiav', text: '📺' }),
+      h('div', { class: 'sp' }, h('b', { text: c.name }), h('div', { class: 'sub', text: 'افتح البث الرسمي على يوتيوب' })),
+      h('span', { text: '‹' }))));
+    body.append(h('p', { class: 'hint small center', style: 'padding:14px 18px 26px;line-height:1.7', text: 'قنوات رسمية بس. مفيش بث من أي مصدر غير رسمي، ومفيش روابط مسروقة.' }));
   }
 
   // ---------- watchlist ----------

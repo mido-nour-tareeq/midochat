@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 73;
+  const APP_V = 74;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1764,40 +1764,147 @@
     view.replaceChildren();
     const body = h('div', { class: 'body' });
     view.append(h('div', { class: 'top' }, h('h1', { text: 'بث مباشر' }), h('button', { text: '✕', on: { click: () => show('chats') } })), body, bottomNav());
-    const LIVE_EG = [
-      { name: "القاهرة والناس", vid: "RBYbt3n9Zs8", short: "ا و" },
-      { name: "القاهرة الإخبارية", vid: "VZMzHkbPIwI", short: "ا ا" },
-      { name: "راديو القرآن الكريم — القاهرة", vid: "dVQTNGs4LmA", short: "ر ا" },
-      { name: "قناة أسرتنا (أطفال)", vid: "P6o0nsiFcxU", short: "ق أ" },
-      { name: "ماسبيرو دراما", vid: "oEUNOgvim1s", short: "م د" },
-      { name: "شمس TV", vid: "VTuwUcup2Fc", short: "ش T" },
-      { name: "غزال دراما 24/7", vid: "FVrOapNJCfk", short: "غ د" }
+    const EG_LIVE = [
+      { n: "القاهرة والناس", vid: "RBYbt3n9Zs8", s: "ا و" },
+      { n: "القاهرة الإخبارية", vid: "VZMzHkbPIwI", s: "ا ا" },
+      { n: "راديو القرآن الكريم — القاهرة", vid: "dVQTNGs4LmA", s: "ر ا" },
+      { n: "قناة أسرتنا (أطفال)", vid: "P6o0nsiFcxU", s: "ق أ" },
+      { n: "ماسبيرو دراما", vid: "oEUNOgvim1s", s: "م د" },
+      { n: "شمس TV", vid: "VTuwUcup2Fc", s: "ش T" },
+      { n: "غزال دراما 24/7", vid: "FVrOapNJCfk", s: "غ د" }
     ];
-    const LIVE_AR = [
-      { name: "الجزيرة الآن", vid: "bNyUyrR0PHo", short: "ا ا" },
-      { name: "الجزيرة", vid: "FelGGahCbS8", short: "ال" },
-      { name: "العربية", vid: "n7eQejkXbnM", short: "ال" },
-      { name: "الحدث", vid: "au8t81S0tag", short: "ال" },
-      { name: "العربي — أخبار", vid: "e2RgSa1Wt5o", short: "ا أ" },
-      { name: "سكاي نيوز عربية", vid: "ppgTP8xQQsM", short: "س ن" },
-      { name: "الشرق", vid: "f6VpkfV7m4Y", short: "ال" },
-      { name: "BBC عربي", vid: "O1pGmVtj2Y8", short: "B ع" },
-      { name: "الميادين", vid: "oIuWBQeglfs", short: "ال" },
-      { name: "فرانس 24 عربي", vid: "93g513Uth98", short: "ف 2" },
-      { name: "DW عربية", vid: "AGkp2AL8e7o", short: "D ع" },
-      { name: "TRT عربي", vid: "b-fcHOnDXDc", short: "T ع" },
-      { name: "رؤيا", vid: "A1cZxijueg4", short: "رؤ" },
-      { name: "قناة الإخبارية", vid: "iw0YDBYgaUU", short: "ق ا" },
-      { name: "العربية FM", vid: "73r09e4BxVA", short: "ا F" },
-      { name: "كرتون نتورك", vid: "DCOwDr3NaeA", short: "ك ن" },
-      { name: "وناسة أطفال", vid: "rnFY4LptMoA", short: "و أ" },
-      { name: "بيبي بو", vid: "VeHEr1p5GMQ", short: "ب ب" },
-      { name: "كارتون بوكس", vid: "8gL_NiDmV9M", short: "ك ب" },
-      { name: "ترتيل — قرآن", vid: "WII_IK1vmB0", short: "ت ق" },
-      { name: "نصيحة — قرآن", vid: "KRfHM4-NHqY", short: "ن ق" },
-      { name: "ترياق قرآني", vid: "ljIdD6Bjaq8", short: "ت ق" },
-      { name: "نور الإحسان", vid: "wneQglPB5gk", short: "ن ا" },
-      { name: "الشارقة — قرآن", vid: "PGNdDQLCPy4", short: "ا ق" }
+    const AR_LIVE = [
+      { n: "الجزيرة الآن", vid: "bNyUyrR0PHo", s: "ا ا" },
+      { n: "الجزيرة", vid: "FelGGahCbS8", s: "ال" },
+      { n: "العربية", vid: "n7eQejkXbnM", s: "ال" },
+      { n: "الحدث", vid: "au8t81S0tag", s: "ال" },
+      { n: "العربي — أخبار", vid: "e2RgSa1Wt5o", s: "ا أ" },
+      { n: "سكاي نيوز عربية", vid: "ppgTP8xQQsM", s: "س ن" },
+      { n: "الشرق", vid: "f6VpkfV7m4Y", s: "ال" },
+      { n: "BBC عربي", vid: "O1pGmVtj2Y8", s: "B ع" },
+      { n: "الميادين", vid: "oIuWBQeglfs", s: "ال" },
+      { n: "فرانس 24 عربي", vid: "93g513Uth98", s: "ف 2" },
+      { n: "DW عربية", vid: "AGkp2AL8e7o", s: "D ع" },
+      { n: "TRT عربي", vid: "b-fcHOnDXDc", s: "T ع" },
+      { n: "رؤيا", vid: "A1cZxijueg4", s: "رؤ" },
+      { n: "قناة الإخبارية", vid: "iw0YDBYgaUU", s: "ق ا" },
+      { n: "العربية FM", vid: "73r09e4BxVA", s: "ا F" },
+      { n: "كرتون نتورك", vid: "DCOwDr3NaeA", s: "ك ن" },
+      { n: "وناسة أطفال", vid: "rnFY4LptMoA", s: "و أ" },
+      { n: "بيبي بو", vid: "VeHEr1p5GMQ", s: "ب ب" },
+      { n: "كارتون بوكس", vid: "8gL_NiDmV9M", s: "ك ب" },
+      { n: "ترتيل — قرآن", vid: "WII_IK1vmB0", s: "ت ق" },
+      { n: "نصيحة — قرآن", vid: "KRfHM4-NHqY", s: "ن ق" },
+      { n: "ترياق قرآني", vid: "ljIdD6Bjaq8", s: "ت ق" },
+      { n: "نور الإحسان", vid: "wneQglPB5gk", s: "ن ا" },
+      { n: "الشارقة — قرآن", vid: "PGNdDQLCPy4", s: "ا ق" }
+    ];
+    const EG_ALL = [
+      { n: "إذاعة الأغاني", c: "راديو", ch: "" },
+      { n: "إذاعة القرآن الكريم", c: "ديني", ch: "" },
+      { n: "البرنامج العام", c: "راديو", ch: "" },
+      { n: "البرنامج الموسيقي", c: "راديو", ch: "" },
+      { n: "الشباب والرياضة", c: "راديو", ch: "" },
+      { n: "القاهرة الكبرى", c: "راديو", ch: "" },
+      { n: "ماسبيرو إف إم", c: "راديو", ch: "" },
+      { n: "نايل إف إم", c: "راديو", ch: "" },
+      { n: "نجوم إف إم", c: "راديو", ch: "" },
+      { n: "الشرق الأوسط", c: "راديو", ch: "" },
+      { n: "إذاعة الشعبية", c: "راديو", ch: "" },
+      { n: "الراديو 9090", c: "راديو", ch: "" },
+      { n: "ميجا إف إم", c: "راديو", ch: "" },
+      { n: "إنرجي مصر", c: "راديو", ch: "" },
+      { n: "راديو هيتس", c: "راديو", ch: "" },
+      { n: "نغم إف إم", c: "راديو", ch: "" },
+      { n: "إكسترا نيوز", c: "أخبار", ch: "" },
+      { n: "إكسترا لايف", c: "أخبار", ch: "" },
+      { n: "الشروق نيوز", c: "أخبار", ch: "" },
+      { n: "نايل نيوز", c: "أخبار", ch: "" },
+      { n: "الحدث اليوم", c: "أخبار", ch: "" },
+      { n: "تنوير", c: "أخبار", ch: "" },
+      { n: "العاصمة", c: "أخبار", ch: "" },
+      { n: "صدى البلد", c: "منوع", ch: "" },
+      { n: "صدى البلد 2", c: "منوع", ch: "" },
+      { n: "صدى البلد دراما", c: "مسلسلات", ch: "" },
+      { n: "القاهرة والناس 2", c: "منوع", ch: "" },
+      { n: "النهار", c: "منوع", ch: "" },
+      { n: "النهار دراما", c: "مسلسلات", ch: "" },
+      { n: "النهار نور", c: "ديني", ch: "" },
+      { n: "النهار رياضة", c: "رياضة", ch: "" },
+      { n: "النهار لايف", c: "لايف ستايل", ch: "" },
+      { n: "دي إم سي", c: "منوع", ch: "" },
+      { n: "دي إم سي دراما", c: "مسلسلات", ch: "" },
+      { n: "دي إم سي رياضة", c: "رياضة", ch: "" },
+      { n: "سي بي سي", c: "منوع", ch: "" },
+      { n: "سي بي سي دراما", c: "مسلسلات", ch: "" },
+      { n: "سي بي سي سينما", c: "أفلام", ch: "" },
+      { n: "سي بي سي إكسترا", c: "منوع", ch: "" },
+      { n: "أون", c: "منوع", ch: "" },
+      { n: "أون دراما", c: "مسلسلات", ch: "" },
+      { n: "أون سبورت", c: "رياضة", ch: "" },
+      { n: "أون سبورت بلس", c: "رياضة", ch: "" },
+      { n: "إم بي سي مصر", c: "منوع", ch: "" },
+      { n: "إم بي سي مصر 2", c: "منوع", ch: "" },
+      { n: "إم بي سي مصر دراما", c: "مسلسلات", ch: "" },
+      { n: "الحياة", c: "منوع", ch: "" },
+      { n: "الحياة مسلسلات", c: "مسلسلات", ch: "" },
+      { n: "الحياة والناس", c: "منوع", ch: "" },
+      { n: "المحور", c: "منوع", ch: "" },
+      { n: "دريم", c: "منوع", ch: "" },
+      { n: "الشمس", c: "منوع", ch: "" },
+      { n: "الشمس دراما", c: "مسلسلات", ch: "" },
+      { n: "الغد", c: "منوع", ch: "" },
+      { n: "الشروق", c: "منوع", ch: "" },
+      { n: "المصرية", c: "ترفيه", ch: "" },
+      { n: "ماسبيرو زمان", c: "عام", ch: "" },
+      { n: "التلفزيون المصري", c: "عام", ch: "" },
+      { n: "القناة الأولى", c: "عام", ch: "" },
+      { n: "القناة الثانية", c: "عام", ch: "" },
+      { n: "مصر الزراعية", c: "عام", ch: "" },
+      { n: "نايل تي في", c: "عام", ch: "" },
+      { n: "نايل دراما", c: "مسلسلات", ch: "" },
+      { n: "نايل سينما", c: "أفلام", ch: "" },
+      { n: "نايل فاميلي", c: "عام", ch: "" },
+      { n: "نايل كالتشر", c: "ثقافي", ch: "" },
+      { n: "نايل كوميدي", c: "كوميدي", ch: "" },
+      { n: "نايل لايف", c: "لايف ستايل", ch: "" },
+      { n: "نايل سبورت", c: "رياضة", ch: "" },
+      { n: "نايل سات", c: "أطفال", ch: "" },
+      { n: "سينما 1", c: "أفلام", ch: "" },
+      { n: "سينما 2", c: "أفلام", ch: "" },
+      { n: "سينما وان", c: "أفلام", ch: "" },
+      { n: "سيما", c: "منوع", ch: "" },
+      { n: "زي أفلام", c: "أفلام", ch: "" },
+      { n: "بانوراما دراما", c: "مسلسلات", ch: "" },
+      { n: "بانوراما دراما 2", c: "مسلسلات", ch: "" },
+      { n: "بيت الدراما", c: "مسلسلات", ch: "" },
+      { n: "توب دراما", c: "مسلسلات", ch: "" },
+      { n: "الأتاولة دراما", c: "مسلسلات", ch: "" },
+      { n: "الأتاولة سينما", c: "أفلام", ch: "" },
+      { n: "الحوانم دراما", c: "مسلسلات", ch: "" },
+      { n: "الواحة دراما", c: "مسلسلات", ch: "" },
+      { n: "الخلاصة سينما", c: "أفلام", ch: "" },
+      { n: "غزال دراما", c: "مسلسلات", ch: "" },
+      { n: "مزيكا", c: "منوع", ch: "" },
+      { n: "نجوم", c: "منوع", ch: "" },
+      { n: "كراميش", c: "أطفال", ch: "" },
+      { n: "قناة أسرتنا", c: "أطفال", ch: "" },
+      { n: "سبيستون", c: "أطفال", ch: "" },
+      { n: "مصر قرآن كريم", c: "ديني", ch: "" },
+      { n: "القرآن الكريم", c: "ديني", ch: "" },
+      { n: "الرحمة", c: "ديني", ch: "" },
+      { n: "الحكمة", c: "ديني", ch: "" },
+      { n: "الأزهر", c: "ديني", ch: "" },
+      { n: "الأزهري", c: "ديني", ch: "" },
+      { n: "قناة الناس", c: "ديني", ch: "" },
+      { n: "المجد", c: "ديني", ch: "" },
+      { n: "الزمالك", c: "رياضة", ch: "" },
+      { n: "الأهلي", c: "رياضة", ch: "" },
+      { n: "بيراميدز", c: "رياضة", ch: "" },
+      { n: "سبورت بلس", c: "رياضة", ch: "" },
+      { n: "عيون الوطن", c: "منوع", ch: "" },
+      { n: "الوطنية", c: "منوع", ch: "" },
+      { n: "إي سبورت 24", c: "رياضة", ch: "" }
     ];
     const frame = h('div', { class: 'tvframe' }, h('div', { class: 'tvph' }, h('div', { style: 'font-size:2rem', text: '📺' }), h('div', { text: 'اختار قناة من تحت' })));
     const cap = h('div', { class: 'tvcap' }, h('span', { class: 'tvdot' }), h('span', { text: 'اختار قناة من تحت' }));
@@ -1809,34 +1916,40 @@
       frame.textContent = '';
       frame.append(h('iframe', { src: 'https://www.youtube.com/embed/' + c.vid + '?autoplay=1&playsinline=1', allow: 'autoplay; encrypted-media; picture-in-picture', allowfullscreen: true, frameborder: '0' }));
       cap.textContent = '';
-      cap.append(h('span', { class: 'tvdot on' }), h('span', { text: c.name }));
-      [...grid.querySelectorAll('.tvch')].forEach(el => el.classList.toggle('on', el.dataset.vid === c.vid));
+      cap.append(h('span', { class: 'tvdot on' }), h('span', { text: c.n }));
+      [...grid.querySelectorAll('.tvch')].forEach(el => el.classList.toggle('on', el.dataset.k === c.vid));
+    };
+    const openLive = (c) => {
+      const u = c.ch ? ('https://www.youtube.com/channel/' + c.ch + '/live') : ('https://www.youtube.com/results?search_query=' + encodeURIComponent(c.n + ' بث مباشر'));
+      window.open(u, '_blank');
     };
     const card = (c) => {
-      const btn = h('button', { class: 'tvch' }, h('span', { class: 'tvav', text: c.short }), h('span', { class: 'tvn', text: c.name }));
-      btn.dataset.vid = c.vid;
+      const btn = h('button', { class: 'tvch' }, h('span', { class: 'tvav', text: c.s }), h('span', { class: 'tvn', text: c.n }));
+      btn.dataset.k = c.vid;
       btn.addEventListener('click', () => play(c));
+      return btn;
+    };
+    const linkCard = (c) => {
+      const btn = h('button', { class: 'tvch tvext' }, h('span', { class: 'tvav', text: (c.n || '').slice(0, 2) }), h('span', { class: 'tvn', text: c.n }), h('span', { class: 'tvcat', text: c.c }));
+      btn.addEventListener('click', () => openLive(c));
       return btn;
     };
     const draw = (q) => {
       const k = String(q || '').trim();
-      const eg = LIVE_EG.filter(c => !k || c.name.includes(k));
-      const ar = LIVE_AR.filter(c => !k || c.name.includes(k));
+      const f = (a) => a.filter(c => !k || c.n.includes(k) || (c.c && c.c.includes(k)));
+      const eg1 = f(EG_LIVE), ar1 = f(AR_LIVE), eg2 = f(EG_ALL);
       grid.replaceChildren();
-      if (eg.length) { grid.append(h('div', { class: 'tvghead', text: 'قنوات مصرية' })); eg.forEach(c => grid.append(card(c))); }
-      if (ar.length) { grid.append(h('div', { class: 'tvghead', text: 'قنوات عربية' })); ar.forEach(c => grid.append(card(c))); }
-      if (!eg.length && !ar.length) grid.append(h('div', { class: 'hint small center', style: 'padding:16px', text: 'مفيش قناة بالاسم دا' }));
-      count.textContent = (eg.length + ar.length) + ' قناة بتشتغل جوه التطبيق';
+      const head = (t) => grid.append(h('div', { class: 'tvghead', text: t }));
+      if (eg1.length) { head('مصرية — بتشتغل جوه التطبيق'); eg1.forEach(c => grid.append(card(c))); }
+      if (eg2.length) { head('قنوات مصرية — افتحها على يوتيوب'); eg2.forEach(c => grid.append(linkCard(c))); }
+      if (ar1.length) { head('عربية — بتشتغل جوه التطبيق'); ar1.forEach(c => grid.append(card(c))); }
+      if (!eg1.length && !eg2.length && !ar1.length) grid.append(h('div', { class: 'hint small center', style: 'padding:16px', text: 'مفيش قناة بالاسم دا' }));
+      count.textContent = (eg1.length + ar1.length) + ' بتشتغل جوه التطبيق · ' + eg2.length + ' قناة مصرية ببث رسمي';
     };
     search.addEventListener('input', () => draw(search.value));
     draw('');
     body.append(screen, search, count, grid);
-    body.append(h('div', { class: 'set-head', text: 'قنوات ليها بث رسمي على يوتيوب' }));
-    LIVE_ALL.forEach(c => body.append(h('div', { class: 'row', on: { click: () => window.open('https://www.youtube.com/channel/' + c.ch + '/live', '_blank') } },
-      h('div', { class: 'av aiav', text: '📺' }),
-      h('div', { class: 'sp' }, h('b', { text: c.name }), h('div', { class: 'sub', text: 'افتح البث الرسمي على يوتيوب' })),
-      h('span', { text: '‹' }))));
-    body.append(h('p', { class: 'hint small center', style: 'padding:14px 18px 26px;line-height:1.7', text: 'قنوات رسمية بس، وكل قناة فوق بتشتغل جوه التطبيق. مفيش بث من أي مصدر غير رسمي.' }));
+    body.append(h('p', { class: 'hint small center', style: 'padding:14px 18px 26px;line-height:1.7', text: 'القنوات اللي فوق في الأول بتشتغل جوه التطبيق على طول. الباقي بيفتح يوتيوب على القناة الرسمية، لأنها مش بتبث ٢٤ ساعة. مفيش بث من أي مصدر غير رسمي.' }));
   }
 
   // ---------- watchlist ----------

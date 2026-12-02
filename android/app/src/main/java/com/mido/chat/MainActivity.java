@@ -17,7 +17,7 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
-    private static final String URL = "https://mido-nour-tareeq.github.io/midochat/";
+    private static final String URL = "https://mido-chat-ali.netlify.app/app/";
     private WebView web;
     private ValueCallback<Uri[]> chooser;
     private PermissionRequest pending;
@@ -70,6 +70,11 @@ public class MainActivity extends Activity {
             @JavascriptInterface
             public void openGoogle(String url) {
                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+            }
+
+            @JavascriptInterface
+            public int appVersion() {
+                return 5;
             }
 
             // blocks screenshots and screen recording while a snap is open

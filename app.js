@@ -13,7 +13,7 @@
   const setTheme = t => { try { localStorage.setItem(THEME_KEY, t); } catch (e) { } applyTheme(t); };
 
   // ---------- keep the installed app on the latest build ----------
-  const APP_V = 70;
+  const APP_V = 71;
   (function versionCheck() {
     try {
       fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1769,7 +1769,7 @@
       { name: 'راديو القرآن الكريم', vid: 'dVQTNGs4LmA', short: 'ق ر' },
       { name: 'قناة أسرتنا (أطفال)', vid: 'P6o0nsiFcxU', short: 'أ س' }
     ];
-    const frame = h('div', { class: 'tvframe' });
+    const frame = h('div', { class: 'tvframe' }, h('div', { class: 'tvph' }, h('div', { style: 'font-size:2rem', text: '📺' }), h('div', { text: 'اختار قناة من تحت' })));
     const cap = h('div', { class: 'tvcap' }, h('span', { class: 'tvdot' }), h('span', { text: 'اختار قناة من تحت' }));
     const screen = h('div', { class: 'tv' }, frame, cap);
     const strip = h('div', { class: 'tvstrip' });
